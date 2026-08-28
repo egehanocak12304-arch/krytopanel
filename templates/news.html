@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.news_page_title }}{% endblock %}
+{% block seo_description %}{{ t.news_page_description }}{% endblock %}
+{% block og_title %}{{ t.news_page_title }}{% endblock %}
+{% block og_description %}{{ t.news_page_description }}{% endblock %}
+{% block twitter_title %}{{ t.news_page_title }}{% endblock %}
+{% block twitter_description %}{{ t.news_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .news-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    .news-page-title h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.3px; }
+    .news-page-title p { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* FİLTRELEME PANELİ */
+    .filter-section {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 18px 22px;
+        margin-bottom: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .filter-group-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+    }
+
+    .news-filter-btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        padding: 6px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--stat-box-bg);
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+        background: var(--primary-blue);
+        color: #ffffff;
+        border-color: var(--primary-blue);
+    }
+
+    /* KART GRID (3 EŞİT SÜTUN KİLİTLİ) */
+    .news-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        width: 100%;
+    }
+
+    @media (max-width: 1024px) {
+        .news-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 640px) {
+        .news-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .news-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.25s, box-shadow 0.25s;
+        height: 100%;
+    }
+    .news-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    }
+
+    .news-card-img-wrapper {
+        position: relative;
+        height: 185px;
+        overflow: hidden;
+    }
+    .news-card-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+    .news-card:hover .news-card-img {
+        transform: scale(1.05);
+    }
+
+    .category-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(11, 19, 43, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .sentiment-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        backdrop-filter: blur(6px);
+    }
+    .sentiment-badge.bullish { background: rgba(16, 185, 129, 0.9); color: #ffffff; }
+    .sentiment-badge.bearish { background: rgba(239, 68, 68, 0.9); color: #ffffff; }
+    .sentiment-badge.neutral { background: rgba(107, 114, 128, 0.85); color: #ffffff; }
+
+    .news-card-body {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex-grow: 1;
+    }
+    .news-card-title {
+        font-size: 0.98rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+        line-height: 1.45;
+        color: var(--text-main);
+    }
+    .news-card-summary {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+        margin-bottom: 16px;
+    }
+
+    .news-card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        border-top: 1px solid var(--border-color);
+        padding-top: 12px;
+        margin-top: auto;
+    }
+    .news-source-badge {
+        font-weight: 700;
+        color: var(--primary-blue);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .read-more-btn {
+        color: var(--primary-blue);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.78rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s;
+    }
+    .read-more-btn:hover { gap: 8px; }
+
+    /* SAYFALAMA (PAGINATION) BARI */
+    .pagination-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-top: 35px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+    .page-btn {
+        min-width: 38px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card);
+        color: var(--text-main);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    .page-btn:hover:not(:disabled) {
+        background: var(--primary-blue);
+        color: #ffffff;
+        border-color: var(--primary-blue);
+    }
+    .page-btn.active {
+        background: var(--primary-blue);
+        color: #ffffff;
+        border-color: var(--primary-blue);
+    }
+    .page-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .page-dots {
+        color: var(--text-muted);
+        font-weight: 700;
+        padding: 0 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="news-page-header">
+    <div class="news-page-title">
+        <!-- Sayfada tek h1: SEO ana başlığı -->
+        <h1>{{ t.news_heading }}</h1>
+        <p>{{ t.news_subheading }}</p>
+    </div>
+
+    <div class="search-box-wrapper" style="position: relative; min-width: 260px;">
+        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+        <input type="text" id="newsSearchInput" class="form-control" style="padding-left: 36px;" placeholder="{{ t.news_search_ph }}" onkeyup="onSearchInput()">
+    </div>
+</div>
+
+<!-- FİLTRELEME PANELİ -->
+<div class="filter-section">
+    <div>
+        <div class="filter-group-title" style="margin-bottom: 8px;">{{ t.lbl_sources }}</div>
+        <div class="news-filter-btns" id="sourceFilters">
+            <button type="button" class="filter-btn active" data-filter-type="source" data-val="all" onclick="setFilter('source', 'all', this)">{{ t.cat_all }}</button>
+
+            <!-- GLOBAL KAYNAKLAR (marka isimleri çevrilmez) -->
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="CoinDesk" onclick="setFilter('source', 'CoinDesk', this)">CoinDesk</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="CoinTelegraph" onclick="setFilter('source', 'CoinTelegraph', this)">CoinTelegraph</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="Decrypt" onclick="setFilter('source', 'Decrypt', this)">Decrypt</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="Bitcoin Magazine" onclick="setFilter('source', 'Bitcoin Magazine', this)">Bitcoin Mag</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="Blockworks" onclick="setFilter('source', 'Blockworks', this)">Blockworks</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="CryptoSlate" onclick="setFilter('source', 'CryptoSlate', this)">CryptoSlate</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="The Block" onclick="setFilter('source', 'The Block', this)">The Block</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="NewsBTC" onclick="setFilter('source', 'NewsBTC', this)">NewsBTC</button>
+
+            <!-- YERLİ TÜRKÇE KAYNAKLAR -->
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="UzmanCoin" onclick="setFilter('source', 'UzmanCoin', this)">UzmanCoin</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="CoinTurk" onclick="setFilter('source', 'CoinTurk', this)">CoinTurk</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="CoinKolik" onclick="setFilter('source', 'CoinKolik', this)">CoinKolik</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="KoinBülteni" onclick="setFilter('source', 'KoinBülteni', this)">KoinBülteni</button>
+            <button type="button" class="filter-btn" data-filter-type="source" data-val="KoinMedya" onclick="setFilter('source', 'KoinMedya', this)">KoinMedya</button>
+        </div>
+    </div>
+
+    <div style="border-top: 1px dashed var(--border-color); padding-top: 10px;">
+        <div class="filter-group-title" style="margin-bottom: 8px;">{{ t.lbl_categories }}</div>
+        <div class="news-filter-btns" id="categoryFilters">
+            <!-- NOT: data-val değerleri app.py'deki kategori mantığıyla eşleşmek
+                 zorunda (her zaman "Kripto"/"Düzenleme" - dilden bağımsız),
+                 sadece görünen buton metni çevriliyor. -->
+            <button type="button" class="filter-btn active" data-filter-type="category" data-val="all" onclick="setFilter('category', 'all', this)">{{ t.cat_all }}</button>
+            <button type="button" class="filter-btn" data-filter-type="category" data-val="Bitcoin" onclick="setFilter('category', 'Bitcoin', this)">Bitcoin</button>
+            <button type="button" class="filter-btn" data-filter-type="category" data-val="Ethereum" onclick="setFilter('category', 'Ethereum', this)">Ethereum</button>
+            <button type="button" class="filter-btn" data-filter-type="category" data-val="DeFi" onclick="setFilter('category', 'DeFi', this)">DeFi</button>
+            <button type="button" class="filter-btn" data-filter-type="category" data-val="Düzenleme" onclick="setFilter('category', 'Düzenleme', this)">{{ t.cat_regulations }}</button>
+            <button type="button" class="filter-btn" data-filter-type="category" data-val="Kripto" onclick="setFilter('category', 'Kripto', this)">{{ t.cat_general }}</button>
+        </div>
+    </div>
+</div>
+
+<!-- HABER KARTLARI -->
+<div class="news-grid" id="newsGrid">
+    {% set category_labels = {'Kripto': t.cat_general, 'Düzenleme': t.cat_regulations} %}
+    {% for news in news_list %}
+    <div class="news-card" data-source="{{ news.source }}" data-category="{{ news.category }}">
+        <div class="news-card-img-wrapper">
+            <img src="{{ news.image }}" alt="{{ news.title }}" class="news-card-img" loading="lazy">
+            <!-- Kategori rozeti artık dile göre gösteriliyor; filtreleme
+                 mantığı için ham data-category değeri (yukarıda) değişmedi -->
+            <span class="category-badge">{{ category_labels.get(news.category, news.category) }}</span>
+
+            {% if news.sentiment == 'bullish' %}
+                <span class="sentiment-badge bullish">{{ t.tag_bull }}</span>
+            {% elif news.sentiment == 'bearish' %}
+                <span class="sentiment-badge bearish">{{ t.tag_bear }}</span>
+            {% else %}
+                <span class="sentiment-badge neutral">{{ t.tag_neutral }}</span>
+            {% endif %}
+        </div>
+        <div class="news-card-body">
+            <div>
+                <!-- news.title / news.summary artık get_latest_news(lang)
+                     tarafından zaten doğru dilde geliyor - ayrı data-tr/data-en
+                     attribute'larına ve client-side metin değişimine gerek yok -->
+                <h3 class="news-card-title">{{ news.title }}</h3>
+                <p class="news-card-summary">{{ news.summary }}</p>
+            </div>
+            <div class="news-card-footer">
+                <span class="news-source-badge"><i class="fa-solid fa-satellite-dish"></i> {{ news.source }}</span>
+                <a href="{{ news.link }}" target="_blank" rel="noopener noreferrer" class="read-more-btn">
+                    <span>{{ t.btn_read_source }}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem;"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- SAYFALAMA BUTONLARI -->
+<div class="pagination-wrapper" id="paginationControls"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // NOT: Eski i18nData / applyLanguage monkey-patch ve data-tr/data-en
+    // metin değiştirme kodu tamamen kaldırıldı. Haber başlıkları, özetleri
+    // ve kategori rozetleri artık sunucu tarafında doğru dilde render
+    // ediliyor - client-side çeviri katmanına gerek kalmadı.
+
+    // SAYFALAMA VE FİLTRELEME MOTORU
+    let activeSource = 'all';
+    let activeCategory = 'all';
+    let currentPage = 1;
+    const itemsPerPage = 6;
+    let filteredCards = [];
+
+    function setFilter(type, val, btn) {
+        if (type === 'source') {
+            document.querySelectorAll('#sourceFilters .filter-btn').forEach(b => b.classList.remove('active'));
+            activeSource = val;
+        } else if (type === 'category') {
+            document.querySelectorAll('#categoryFilters .filter-btn').forEach(b => b.classList.remove('active'));
+            activeCategory = val;
+        }
+        btn.classList.add('active');
+        currentPage = 1;
+        applyAllFilters();
+    }
+
+    function onSearchInput() {
+        currentPage = 1;
+        applyAllFilters();
+    }
+
+    function applyAllFilters() {
+        const query = document.getElementById('newsSearchInput').value.toLowerCase();
+        const allCards = Array.from(document.querySelectorAll('.news-card'));
+
+        filteredCards = allCards.filter(card => {
+            const cardSource = card.getAttribute('data-source');
+            const cardCategory = card.getAttribute('data-category');
+            const title = card.querySelector('.news-card-title').innerText.toLowerCase();
+            const summary = card.querySelector('.news-card-summary').innerText.toLowerCase();
+
+            const matchSource = (activeSource === 'all' || cardSource === activeSource);
+            const matchCategory = (activeCategory === 'all' || cardCategory === activeCategory);
+            const matchQuery = (title.includes(query) || summary.includes(query));
+
+            return matchSource && matchCategory && matchQuery;
+        });
+
+        renderPagination();
+    }
+
+    function renderPagination() {
+        const allCards = document.querySelectorAll('.news-card');
+        allCards.forEach(card => card.style.display = 'none');
+
+        const totalPages = Math.ceil(filteredCards.length / itemsPerPage);
+        if (currentPage > totalPages) currentPage = totalPages || 1;
+
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const pageCards = filteredCards.slice(startIndex, endIndex);
+
+        pageCards.forEach(card => card.style.display = 'flex');
+
+        const paginationContainer = document.getElementById('paginationControls');
+        paginationContainer.innerHTML = '';
+
+        if (totalPages <= 1) return;
+
+        // ÖNCEKİ BUTONU
+        const prevBtn = document.createElement('button');
+        prevBtn.className = 'page-btn';
+        prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+        prevBtn.disabled = currentPage === 1;
+        prevBtn.onclick = () => { currentPage--; renderPagination(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        paginationContainer.appendChild(prevBtn);
+
+        // AKILLI SAYFA NUMARALANDIRMA (1 2 3 ... 20)
+        let pagesToDisplay = [];
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pagesToDisplay.push(i);
+        } else {
+            if (currentPage <= 4) {
+                pagesToDisplay = [1, 2, 3, 4, 5, '...', totalPages];
+            } else if (currentPage >= totalPages - 3) {
+                pagesToDisplay = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+            } else {
+                pagesToDisplay = [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+            }
+        }
+
+        pagesToDisplay.forEach(p => {
+            if (p === '...') {
+                const dots = document.createElement('span');
+                dots.className = 'page-dots';
+                dots.innerText = '...';
+                paginationContainer.appendChild(dots);
+            } else {
+                const pageBtn = document.createElement('button');
+                pageBtn.className = `page-btn ${p === currentPage ? 'active' : ''}`;
+                pageBtn.innerText = p;
+                pageBtn.onclick = () => { currentPage = p; renderPagination(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+                paginationContainer.appendChild(pageBtn);
+            }
+        });
+
+        // SONRAKİ BUTONU
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'page-btn';
+        nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+        nextBtn.disabled = currentPage === totalPages;
+        nextBtn.onclick = () => { currentPage++; renderPagination(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        paginationContainer.appendChild(nextBtn);
+    }
+
+    applyAllFilters();
+</script>
+{% endblock %}

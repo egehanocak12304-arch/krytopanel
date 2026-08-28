@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Sanal ortam (varsa)
+venv/
+env/
+.venv/
+
+# Ortam değişkenleri (varsa - API anahtarı gibi gizli bilgiler asla GitHub'a yüklenmemeli)
+.env
+
+# VS Code ayarları
+.vscode/
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db

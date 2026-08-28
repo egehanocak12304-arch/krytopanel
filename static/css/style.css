@@ -1,0 +1,270 @@
+body {
+    background-color: #121214;
+    color: #e1e1e6;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.main-wrapper {
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Üst Kısım Kaydırılabilir İstatistik Barı */
+.stats-grid {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #f7931a #202024;
+}
+
+.stats-grid::-webkit-scrollbar {
+    height: 6px;
+}
+
+.stats-grid::-webkit-scrollbar-thumb {
+    background-color: #f7931a;
+    border-radius: 10px;
+}
+
+.stat-card {
+    background-color: #202024;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    text-align: center;
+    border-top: 3px solid #f7931a;
+    min-width: 180px;
+    flex: 0 0 auto;
+}
+
+.stat-title {
+    margin: 0 0 5px 0;
+    color: #8d8d99;
+    font-size: 0.8rem;
+}
+
+.stat-value {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.stat-change {
+    font-size: 0.8rem;
+    font-weight: bold;
+    display: inline-block;
+    margin-top: 5px;
+}
+
+.stat-change.up { color: #00b37e; }
+.stat-change.down { color: #f75a68; }
+
+/* === İKİ SÜTUNLU DÜZEN === */
+.container-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 25px;
+    align-items: start; /* İçeriklerin üstten hizalanmasını sağlar, boşluğu önler */
+}
+
+@media (min-width: 850px) {
+    .container-grid {
+        grid-template-columns: 1fr 1fr; /* Sol ve Sağ sütun eşit %50 genişlikte paylaşır */
+    }
+}
+
+.calculators-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.calculator-container {
+    background-color: #202024;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+h2 {
+    color: #f7931a;
+    font-size: 1.4rem;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    margin-bottom: 6px;
+    color: #c4c4cc;
+    font-size: 0.85rem;
+}
+
+input, select {
+    background-color: #121214;
+    color: #ffffff;
+    border: 1px solid #323238;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: #f7931a;
+}
+
+.btn-calculate {
+    background-color: #f7931a;
+    color: #121214;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-calculate:hover { background-color: #e08212; }
+.btn-secondary { background-color: #00b37e; color: #fff; }
+.btn-secondary:hover { background-color: #00875f; }
+
+.result-container {
+    margin-top: 20px;
+    background-color: #29292e;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #f7931a;
+}
+
+.result-text {
+    font-size: 1rem;
+    margin: 8px 0;
+}
+
+.positive-result { border-left-color: #00b37e; background-color: rgba(0, 179, 126, 0.1); }
+.negative-result { border-left-color: #f75a68; background-color: rgba(247, 90, 104, 0.1); }
+
+/* === SAĞ SÜTUN (İÇERİK ALANI) TASARIMI === */
+.content-container {
+    background-color: #202024;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.content-container h2 {
+    color: #f7931a;
+    font-size: 1.4rem;
+    margin: 0;
+}
+
+.intro-p {
+    line-height: 1.6;
+    color: #c4c4cc;
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+/* Yan Yana Ufak Bilgi Kartları */
+.info-cards-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.info-mini-card {
+    background-color: #29292e;
+    padding: 15px;
+    border-radius: 8px;
+    border-top: 2px solid #00b37e;
+}
+
+.info-mini-card h4 {
+    color: #ffffff;
+    margin: 0 0 8px 0;
+    font-size: 0.95rem;
+}
+
+.info-mini-card p {
+    color: #8d8d99;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* S.S.S Akordeon Bölümü */
+.content-container h3 {
+    color: #ffffff;
+    font-size: 1.15rem;
+    margin: 10px 0 0 0;
+}
+
+.faq-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.faq-item {
+    background-color: #29292e;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.faq-item summary {
+    padding: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #e1e1e6;
+    outline: none;
+    user-select: none;
+}
+
+.faq-item summary:hover {
+    background-color: #323238;
+}
+
+.faq-content {
+    padding: 12px;
+    border-top: 1px solid #323238;
+    background-color: #202024;
+}
+
+.faq-content p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #c4c4cc;
+}
+
+/* Yasal Uyarı Kutusu */
+.disclaimer-box {
+    background-color: rgba(247, 147, 26, 0.05);
+    border: 1px solid rgba(247, 147, 26, 0.2);
+    border-radius: 6px;
+    padding: 15px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: #8d8d99;
+}

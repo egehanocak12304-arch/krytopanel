@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.markets_page_title }}{% endblock %}
+{% block seo_description %}{{ t.markets_page_description }}{% endblock %}
+{% block og_title %}{{ t.markets_page_title }}{% endblock %}
+{% block og_description %}{{ t.markets_page_description }}{% endblock %}
+{% block twitter_title %}{{ t.markets_page_title }}{% endblock %}
+{% block twitter_description %}{{ t.markets_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .markets-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    .markets-title h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .markets-title p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .table-controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+    .search-box-wrapper {
+        position: relative;
+        min-width: 260px;
+    }
+    .search-box-wrapper i {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+    .search-input {
+        padding-left: 36px !important;
+    }
+
+    .table-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s;
+    }
+    .markets-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .markets-table th {
+        background: var(--stat-box-bg);
+        padding: 14px 18px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        user-select: none;
+    }
+    .markets-table th:hover { color: var(--primary-blue); }
+    .markets-table td {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem;
+        vertical-align: middle;
+    }
+    .markets-table tbody tr {
+        transition: background-color 0.2s;
+    }
+    .markets-table tbody tr:hover {
+        background-color: var(--stat-box-bg);
+    }
+
+    /* COIN CELL LINK STİLİ */
+    .coin-cell-link {
+        text-decoration: none;
+        color: inherit;
+        display: inline-block;
+    }
+    .coin-cell-link:hover .coin-cell span:first-child {
+        color: var(--primary-blue);
+    }
+
+    .coin-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+    }
+    .coin-cell img { width: 32px; height: 32px; border-radius: 50%; }
+    .coin-name-group { display: flex; flex-direction: column; }
+    .coin-symbol-badge { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; }
+
+    .change-badge {
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.82rem;
+    }
+    .change-badge.up { background: rgba(16, 185, 129, 0.1); color: var(--green-up); }
+    .change-badge.down { background: rgba(239, 68, 68, 0.1); color: var(--red-down); }
+
+    .action-btn-sm {
+        padding: 6px 14px;
+        font-size: 0.8rem;
+        border-radius: 6px;
+        border: 1px solid var(--primary-blue);
+        color: var(--primary-blue);
+        background: transparent;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .action-btn-sm:hover {
+        background: var(--primary-blue);
+        color: #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="markets-header">
+    <div class="markets-title">
+        <!-- Sayfada tek h1: SEO ana başlığı -->
+        <h1>{{ t.markets_heading }}</h1>
+        <p>{{ t.markets_subheading }}</p>
+    </div>
+
+    <div class="table-controls">
+        <div class="search-box-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="marketSearchInput" class="form-control search-input" placeholder="{{ t.search_placeholder }}" onkeyup="filterMarketsTable()">
+        </div>
+    </div>
+</div>
+
+<div class="table-card">
+    <div style="overflow-x: auto;">
+        <table class="markets-table" id="marketsTable">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th onclick="sortTable(1)"><span>{{ t.th_asset }}</span> <i class="fa-solid fa-sort"></i></th>
+                    <th onclick="sortTable(2)"><span>{{ t.th_price_usd }}</span> <i class="fa-solid fa-sort"></i></th>
+                    <th onclick="sortTable(3)"><span>{{ t.th_price_try }}</span> <i class="fa-solid fa-sort"></i></th>
+                    <th onclick="sortTable(4)"><span>{{ t.th_change_24h }}</span> <i class="fa-solid fa-sort"></i></th>
+                    <th style="text-align: right;">{{ t.th_action }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for coin_id, info in coins_info.items() %}
+                <tr>
+                    <td style="color: var(--text-muted); font-weight: 600;">{{ loop.index }}</td>
+                    <td>
+                        <!-- NOT: eski href="/?coin=..." kırıktı - kök adres artık
+                             /tr/ veya /en/'e yönlendiriyor ve bu sırada query
+                             string kayboluyordu. Şimdi doğrudan dil-önekli
+                             adrese işaret ediyor. -->
+                        <a href="/{{ lang }}/?coin={{ coin_id }}" class="coin-cell-link">
+                            <div class="coin-cell">
+                                <img src="{{ info.icon }}" alt="{{ info.name }} ({{ info.symbol }}) logosu" width="32" height="32" loading="lazy">
+                                <div class="coin-name-group">
+                                    <span>{{ info.name }}</span>
+                                    <span class="coin-symbol-badge">{{ info.symbol }}</span>
+                                </div>
+                            </div>
+                        </a>
+                    </td>
+                    <td style="font-weight: 700;">
+                        ${{ "{:,.2f}".format(crypto_data[coin_id].usd) }}
+                    </td>
+                    <td style="color: var(--text-muted);">
+                        ₺{{ "{:,.2f}".format(crypto_data[coin_id].try) }}
+                    </td>
+                    <td>
+                        <div class="change-badge {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
+                            <i class="fa-solid {% if crypto_data[coin_id].usd_24h_change >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
+                            {{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
+                        </div>
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="/{{ lang }}/?coin={{ coin_id }}" class="action-btn-sm">
+                            <i class="fa-solid fa-chart-line"></i> <span>{{ t.btn_chart }}</span>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // NOT: Eski i18nData / applyLanguage monkey-patch kodu kaldırıldı -
+    // applyLanguage artık base.html'de tanımlı değil, bu kod çalışsaydı
+    // "applyLanguage is not defined" hatası verirdi. Arama kutusu
+    // placeholder'ı artık doğrudan sunucu tarafında render ediliyor.
+
+    function filterMarketsTable() {
+        const input = document.getElementById("marketSearchInput");
+        const filter = input.value.toUpperCase();
+        const table = document.getElementById("marketsTable");
+        const tr = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < tr.length; i++) {
+            const tdCoin = tr[i].getElementsByTagName("td")[1];
+            if (tdCoin) {
+                const txtValue = tdCoin.textContent || tdCoin.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+
+    function sortTable(n) {
+        let table = document.getElementById("marketsTable");
+        let rows = table.rows;
+        let switching = true;
+        let dir = "asc";
+        let switchcount = 0;
+
+        while (switching) {
+            switching = false;
+            let rowsArray = Array.from(rows).slice(1);
+
+            for (let i = 0; i < rowsArray.length - 1; i++) {
+                let shouldSwitch = false;
+                let x = rowsArray[i].getElementsByTagName("TD")[n];
+                let y = rowsArray[i + 1].getElementsByTagName("TD")[n];
+
+                let xVal = x.innerText.replace(/[^0-9.-]+/g, "");
+                let yVal = y.innerText.replace(/[^0-9.-]+/g, "");
+
+                if (!isNaN(parseFloat(xVal)) && !isNaN(parseFloat(yVal))) {
+                    xVal = parseFloat(xVal);
+                    yVal = parseFloat(yVal);
+                } else {
+                    xVal = x.innerText.toLowerCase();
+                    yVal = y.innerText.toLowerCase();
+                }
+
+                if (dir == "asc") {
+                    if (xVal > yVal) { shouldSwitch = true; break; }
+                } else if (dir == "desc") {
+                    if (xVal < yVal) { shouldSwitch = true; break; }
+                }
+            }
+            if (shouldSwitch) {
+                rowsArray[i].parentNode.insertBefore(rowsArray[i + 1], rowsArray[i]);
+                switching = true;
+                switchcount++;
+            } else {
+                if (switchcount == 0 && dir == "asc") {
+                    dir = "desc";
+                    switching = true;
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

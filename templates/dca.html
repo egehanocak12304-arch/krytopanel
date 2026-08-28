@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.dca_page_title }}{% endblock %}
+{% block seo_description %}{{ t.dca_page_description }}{% endblock %}
+{% block og_title %}{{ t.dca_page_title }}{% endblock %}
+{% block og_description %}{{ t.dca_page_description }}{% endblock %}
+{% block twitter_title %}{{ t.dca_page_title }}{% endblock %}
+{% block twitter_description %}{{ t.dca_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dca-page-grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 25px;
+        align-items: start;
+    }
+
+    .dca-header {
+        margin-bottom: 25px;
+    }
+    .dca-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .dca-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .dca-row-item {
+        display: grid;
+        grid-template-columns: 1fr 1fr 36px;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .btn-del-row {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        color: var(--red-down);
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+    .btn-del-row:hover { background: var(--red-down); color: #ffffff; }
+
+    .dca-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .dca-stat-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 18px;
+        text-align: center;
+    }
+    .dca-stat-card span { font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
+    .dca-stat-card strong { font-size: 1.25rem; font-weight: 800; }
+
+    .chart-container-box {
+        position: relative;
+        height: 320px;
+        width: 100%;
+        margin-top: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dca-header">
+    <!-- Sayfada tek h1: SEO ana başlığı -->
+    <h1>{{ t.dca_heading }}</h1>
+    <p>{{ t.dca_subheading }}</p>
+</div>
+
+<div class="dca-page-grid">
+    <!-- SOL FORM ALANI -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-calculator"></i> <span>{{ t.title_dca_form }}</span>
+        </div>
+
+        <form id="full-dca-form" onsubmit="event.preventDefault();">
+            <div class="form-group">
+                <label for="dca_page_coin">{{ t.label_select_crypto }}</label>
+                <select id="dca_page_coin" class="form-select" onchange="runPageDcaCalculator()">
+                    {% for coin_id, info in coins_info.items() %}
+                        <option value="{{ coin_id }}">{{ info.name }} ({{ info.symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <label style="display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px;">{{ t.label_purchases }}</label>
+            <div id="page-dca-rows">
+                <div class="dca-row-item">
+                    <input type="number" step="any" class="form-control page-dca-amount" placeholder="{{ t.placeholder_amount_invested }}" required oninput="runPageDcaCalculator()">
+                    <input type="number" step="any" class="form-control page-dca-price" placeholder="{{ t.placeholder_purchase_price }}" required oninput="runPageDcaCalculator()">
+                    <button type="button" class="btn-del-row" onclick="removePageDcaRow(this)">X</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn-primary" onclick="addPageDcaRow()" style="margin-top: 10px;">{{ t.btn_add_trade }}</button>
+        </form>
+    </div>
+
+    <!-- SAĞ SONUÇ VE GRAFİK ALANI -->
+    <div>
+        <div class="dca-stats-grid">
+            <div class="dca-stat-card">
+                <span>{{ t.stat_total_invested }}</span>
+                <strong id="stat-total-invested" style="color: var(--text-main);">$0.00</strong>
+            </div>
+            <div class="dca-stat-card">
+                <span>{{ t.stat_avg_cost }}</span>
+                <strong id="stat-avg-cost" style="color: var(--primary-blue);">$0.00</strong>
+            </div>
+            <div class="dca-stat-card">
+                <span>{{ t.stat_net_pnl }}</span>
+                <strong id="stat-net-pnl" style="color: var(--text-muted);">$0.00</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <i class="fa-solid fa-chart-pie"></i> <span>{{ t.title_dca_chart }}</span>
+            </div>
+            <div class="chart-container-box">
+                <canvas id="dcaComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // NOT: Eski i18nData / applyLanguage / currentLang değişkenine bağımlılık
+    // kaldırıldı. Sayfa metinleri artık sunucu tarafında {{ t.xxx }} ile
+    // render ediliyor. JS'in ihtiyaç duyduğu birkaç dinamik metin
+    // (yeni satır placeholder'ları, grafik etiketleri) için Jinja'dan
+    // güvenli şekilde JS değişkenine aktarılıyor.
+    const placeholderAmountInvested = {{ t.placeholder_amount_invested | tojson }};
+    const placeholderPurchasePrice = {{ t.placeholder_purchase_price | tojson }};
+    const chartLabelInvested = {{ t.chart_label_invested | tojson }};
+    const chartLabelCurrent = {{ t.chart_label_current | tojson }};
+
+    const jsonPricesRaw = document.createElement('div');
+    jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
+    let cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
+
+    const jsonInfoRaw = document.createElement('div');
+    jsonInfoRaw.innerHTML = '{{ coins_info | tojson | safe }}';
+    const coinsInfo = JSON.parse(jsonInfoRaw.innerText);
+
+    function formatNumber(num, decimals = 2) {
+        return num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function addPageDcaRow() {
+        const container = document.getElementById('page-dca-rows');
+        const row = document.createElement('div');
+        row.className = 'dca-row-item';
+
+        row.innerHTML = '<input type="number" step="any" class="form-control page-dca-amount" placeholder="' + placeholderAmountInvested + '" required oninput="runPageDcaCalculator()">' +
+                        '<input type="number" step="any" class="form-control page-dca-price" placeholder="' + placeholderPurchasePrice + '" required oninput="runPageDcaCalculator()">' +
+                        '<button type="button" class="btn-del-row" onclick="removePageDcaRow(this)">X</button>';
+        container.appendChild(row);
+    }
+
+    function removePageDcaRow(btn) {
+        if (document.querySelectorAll('.dca-row-item').length > 1) {
+            btn.parentElement.remove();
+            runPageDcaCalculator();
+        }
+    }
+
+    let dcaChart;
+    const ctxDca = document.getElementById('dcaComparisonChart').getContext('2d');
+
+    function runPageDcaCalculator() {
+        const coinId = document.getElementById('dca_page_coin').value;
+        const amounts = document.getElementsByClassName('page-dca-amount');
+        const prices = document.getElementsByClassName('page-dca-price');
+
+        let totalInvested = 0;
+        let totalCoinsOwned = 0;
+
+        for (let i = 0; i < amounts.length; i++) {
+            const amt = parseFloat(amounts[i].value);
+            const prc = parseFloat(prices[i].value);
+            if (!isNaN(amt) && !isNaN(prc) && amt > 0 && prc > 0) {
+                totalInvested += amt;
+                totalCoinsOwned += (amt / prc);
+            }
+        }
+
+        const currentLivePrice = cryptoPrices[coinId] ? cryptoPrices[coinId].usd : 0;
+        const currentValue = totalCoinsOwned * currentLivePrice;
+        const netPnl = currentValue - totalInvested;
+        const avgCost = totalCoinsOwned > 0 ? (totalInvested / totalCoinsOwned) : 0;
+
+        document.getElementById('stat-total-invested').innerText = '$' + formatNumber(totalInvested);
+        document.getElementById('stat-avg-cost').innerText = '$' + formatNumber(avgCost);
+
+        const pnlEl = document.getElementById('stat-net-pnl');
+        if (netPnl >= 0) {
+            pnlEl.innerText = '+$' + formatNumber(netPnl);
+            pnlEl.style.color = 'var(--green-up)';
+        } else {
+            pnlEl.innerText = '-$' + formatNumber(Math.abs(netPnl));
+            pnlEl.style.color = 'var(--red-down)';
+        }
+
+        // GRAFİK ÇİZİMİ
+        if (dcaChart) dcaChart.destroy();
+
+        const isDark = currentTheme === 'dark';
+
+        dcaChart = new Chart(ctxDca, {
+            type: 'bar',
+            data: {
+                labels: [chartLabelInvested, chartLabelCurrent],
+                datasets: [{
+                    data: [totalInvested, currentValue],
+                    backgroundColor: ['#1b64f2', netPnl >= 0 ? '#10b981' : '#ef4444'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: isDark ? '#9ca3af' : '#6b7280' } },
+                    y: { grid: { color: isDark ? '#2a3447' : '#f3f4f6' }, ticks: { color: isDark ? '#9ca3af' : '#6b7280' } }
+                }
+            }
+        });
+    }
+
+    runPageDcaCalculator();
+</script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.privacy_page_title }}{% endblock %}
+{% block seo_description %}{{ t.privacy_page_description }}{% endblock %}
+{% block og_title %}{{ t.privacy_page_title }}{% endblock %}
+{% block og_description %}{{ t.privacy_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .legal-page { max-width: 760px; margin: 0 auto; }
+    .legal-page h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .legal-page .updated-date { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 22px; display: block; }
+    .legal-page h2 { font-size: 1.05rem; font-weight: 700; margin-top: 24px; margin-bottom: 10px; }
+    .legal-page p { font-size: 0.9rem; line-height: 1.7; color: var(--text-main); margin-bottom: 14px; }
+    .legal-page ul { margin: 0 0 14px 20px; padding: 0; }
+    .legal-page li { font-size: 0.9rem; line-height: 1.7; color: var(--text-main); margin-bottom: 6px; }
+    .legal-page a { color: var(--primary-blue); text-decoration: none; font-weight: 600; }
+    .legal-page a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card legal-page">
+    <h1>{{ t.footer_privacy }}</h1>
+    <!-- NOT: Bu tarihi her gerçek içerik güncellemesinde elle güncelleyin -->
+    <span class="updated-date">{{ 'Son güncelleme' if lang == 'tr' else 'Last updated' }}: 19 Ağustos 2026</span>
+
+    {% if lang == 'en' %}
+        <p>This Privacy Policy explains what information KryptoPanel ("we", "the site") collects when you visit, and how it is used. KryptoPanel is a personal, non-commercial calculation and information tool.</p>
+
+        <h2>1. Information We Do Not Collect</h2>
+        <p>KryptoPanel does not require account creation, does not ask for your name, email address, or any personal identifiers to use the site's core tools (converter, DCA calculator, market data, news feed).</p>
+
+        <h2>2. Local Storage (Browser Storage)</h2>
+        <p>To remember your preferences between visits, KryptoPanel stores a small amount of data directly in your browser using <strong>localStorage</strong>. This data never leaves your device and is not sent to our servers. It includes:</p>
+        <ul>
+            <li>Your selected theme (light/dark mode)</li>
+            <li>Your selected language</li>
+            <li>Countdown timer state for price/chart refresh</li>
+        </ul>
+        <p>You can clear this data at any time by clearing your browser's site data/cookies for this domain.</p>
+
+        <h2>3. Advertising & Cookies (Google AdSense)</h2>
+        <p>KryptoPanel may display advertisements served by Google AdSense. Google and its partners may use cookies and similar technologies to serve ads based on your prior visits to this or other websites. You can opt out of personalized advertising by visiting
+        <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.
+        Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits. For more information on how Google uses data when you use our site, see
+        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites that use our services</a>.</p>
+
+        <h2>4. Third-Party Data Sources</h2>
+        <p>Cryptocurrency price and market data is retrieved from public APIs (CoinGecko, Alternative.me). News content is aggregated from public RSS feeds of third-party crypto news outlets. We do not control the privacy practices of these external sources.</p>
+
+        <h2>5. Analytics</h2>
+        <p>We may use standard web analytics tools to understand aggregate site traffic (e.g. number of visitors, popular pages). This data is anonymized/aggregated and is not used to identify individual visitors.</p>
+
+        <h2>6. Your Rights</h2>
+        <p>Since we do not collect personal identifying information directly, there is minimal personal data for us to hold. If you have questions about data collected via third-party advertising or analytics services, please refer to their respective privacy policies linked above.</p>
+
+        <h2>7. Changes to This Policy</h2>
+        <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date.</p>
+
+        <h2>8. Contact</h2>
+        <p>Questions about this policy can be sent to
+        <!-- TODO: gerçek e-posta adresinizle değiştirin -->
+        <strong>kryptopanel.info@gmail.com</strong>.</p>
+    {% else %}
+        <p>Bu Gizlilik Politikası, KryptoPanel'i ("biz", "site") ziyaret ettiğinizde hangi bilgilerin toplandığını ve bunların nasıl kullanıldığını açıklar. KryptoPanel, bireysel ve ticari olmayan bir hesaplama ve bilgilendirme aracıdır.</p>
+
+        <h2>1. Toplamadığımız Bilgiler</h2>
+        <p>KryptoPanel, sitenin temel araçlarını (dönüştürücü, DCA hesaplayıcı, piyasa verileri, haber akışı) kullanmak için hesap oluşturmanızı, isim, e-posta adresi veya herhangi bir kişisel kimlik bilgisi vermenizi gerektirmez.</p>
+
+        <h2>2. Yerel Depolama (Tarayıcı Depolaması)</h2>
+        <p>Tercihlerinizi ziyaretler arasında hatırlamak için KryptoPanel, tarayıcınızda doğrudan <strong>localStorage</strong> kullanarak küçük miktarda veri saklar. Bu veri cihazınızdan hiç çıkmaz ve sunucularımıza gönderilmez. İçeriği:</p>
+        <ul>
+            <li>Seçtiğiniz tema (açık/koyu mod)</li>
+            <li>Seçtiğiniz dil</li>
+            <li>Fiyat/grafik yenileme sayaç durumu</li>
+        </ul>
+        <p>Bu veriyi istediğiniz zaman tarayıcınızın site verilerini/çerezlerini temizleyerek silebilirsiniz.</p>
+
+        <h2>3. Reklamcılık ve Çerezler (Google AdSense)</h2>
+        <p>KryptoPanel, Google AdSense tarafından sunulan reklamlar gösterebilir. Google ve iş ortakları, bu veya başka sitelere önceki ziyaretlerinize dayanarak reklam sunmak için çerez ve benzer teknolojiler kullanabilir. Kişiselleştirilmiş reklamları
+        <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Google Reklam Ayarları</a>
+        sayfasından devre dışı bırakabilirsiniz. Google dahil üçüncü taraf sağlayıcılar, bir kullanıcının önceki ziyaretlerine dayanarak reklam sunmak için çerezler kullanır. Google'ın sitemizi kullandığınızda verileri nasıl kullandığı hakkında daha fazla bilgi için
+        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google'ın hizmetlerimizi kullanan sitelerden gelen bilgileri nasıl kullandığı</a> sayfasına bakabilirsiniz.</p>
+
+        <h2>4. Üçüncü Taraf Veri Kaynakları</h2>
+        <p>Kripto para fiyat ve piyasa verileri, kamuya açık API'lerden (CoinGecko, Alternative.me) alınır. Haber içerikleri, üçüncü taraf kripto haber kaynaklarının kamuya açık RSS akışlarından derlenir. Bu dış kaynakların gizlilik uygulamalarını kontrol etmiyoruz.</p>
+
+        <h2>5. Analitik</h2>
+        <p>Toplam site trafiğini anlamak için (örn. ziyaretçi sayısı, popüler sayfalar) standart web analitik araçları kullanabiliriz. Bu veri anonimleştirilmiş/toplulaştırılmıştır ve bireysel ziyaretçileri tanımlamak için kullanılmaz.</p>
+
+        <h2>6. Haklarınız</h2>
+        <p>Doğrudan kişisel kimlik bilgisi toplamadığımız için elimizde tuttuğumuz kişisel veri minimum düzeydedir. Üçüncü taraf reklam veya analitik hizmetleri aracılığıyla toplanan veriler hakkında sorularınız varsa, yukarıda bağlantısı verilen ilgili gizlilik politikalarına başvurabilirsiniz.</p>
+
+        <h2>7. Bu Politikadaki Değişiklikler</h2>
+        <p>Bu Gizlilik Politikasını zaman zaman güncelleyebiliriz. Değişiklikler, güncellenmiş bir revizyon tarihiyle bu sayfada yayınlanır.</p>
+
+        <h2>8. İletişim</h2>
+        <p>Bu politika hakkındaki sorularınızı
+        <!-- TODO: gerçek e-posta adresinizle değiştirin -->
+        <strong>kryptopanel.info@gmail.com</strong> adresine gönderebilirsiniz.</p>
+    {% endif %}
+</div>
+{% endblock %}

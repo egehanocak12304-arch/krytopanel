@@ -1,0 +1,506 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    /* SAYFA BAŞLIĞI (h1) - SEO için eklendi */
+    .dashboard-page-header { margin-bottom: 18px; }
+    .dashboard-page-header h1 { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+    .dashboard-page-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* GENEL DÜZEN (GRID) */
+    .global-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .global-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; transition: all 0.3s; }
+    .global-icon { width: 44px; height: 44px; background: rgba(27, 100, 242, 0.1); border-radius: 50%; color: var(--primary-blue); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    .global-info span { font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 2px; }
+    .global-info strong { font-size: 1.3rem; color: var(--text-main); font-weight: 700; }
+
+    .ticker-carousel-wrapper { position: relative; margin-bottom: 25px; }
+    .ticker-track { display: flex; gap: 15px; overflow-x: auto; scroll-behavior: smooth; padding: 4px 2px; scrollbar-width: none; }
+    .ticker-track::-webkit-scrollbar { display: none; }
+
+    .ticker-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; min-width: 200px; flex-shrink: 0; position: relative; transition: all 0.3s; }
+    .ticker-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .ticker-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .coin-icon { width: 24px; height: 24px; border-radius: 50%; object-fit: contain; }
+    .ticker-title { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+    .ticker-symbol { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
+    .ticker-price { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+    .ticker-change { font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+    .ticker-change.up { color: var(--green-up); }
+    .ticker-change.down { color: var(--red-down); }
+    .sparkline-svg { position: absolute; right: 12px; bottom: 12px; width: 50px; height: 25px; }
+
+    .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; color: var(--text-main); transition: all 0.2s; }
+    .carousel-btn:hover { background: var(--primary-blue); color: #ffffff; border-color: var(--primary-blue); }
+    .carousel-btn.left { left: -15px; }
+    .carousel-btn.right { right: -15px; }
+
+    .main-grid { display: grid; grid-template-columns: 320px 1fr 340px; gap: 20px; margin-bottom: 25px; }
+
+    /* PİYASA RADARI STİLLERİ */
+    .radar-tabs { display: flex; gap: 4px; background: var(--time-btn-bg); padding: 3px; border-radius: 8px; margin-bottom: 12px; }
+    .radar-tab-btn { flex: 1; border: none; background: transparent; padding: 6px 6px; font-size: 0.70rem; font-weight: 600; color: var(--text-muted); border-radius: 6px; cursor: pointer; transition: all 0.2s; text-align: center; white-space: nowrap; }
+    .radar-tab-btn.active { background: var(--primary-blue); color: #ffffff; }
+    .radar-list { display: flex; flex-direction: column; gap: 8px; }
+    .radar-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 8px; }
+    .radar-coin-info { display: flex; align-items: center; gap: 8px; }
+    .radar-coin-name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+    .radar-coin-symbol { font-size: 0.72rem; color: var(--text-muted); }
+    .radar-price { font-size: 0.82rem; font-weight: 700; color: var(--text-main); text-align: right; }
+    .radar-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+    .radar-badge.up { background: rgba(16, 185, 129, 0.15); color: var(--green-up); }
+    .radar-badge.down { background: rgba(239, 68, 68, 0.15); color: var(--red-down); }
+
+    /* MARKET SNAPSHOT STİLLERİ */
+    .snapshot-container { display: flex; flex-direction: column; gap: 14px; }
+    .snapshot-item { background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; }
+    .snapshot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .snapshot-title { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+    .snapshot-val { font-size: 0.9rem; font-weight: 700; color: var(--text-main); }
+    .progress-bar-bg { width: 100%; height: 6px; background: var(--time-btn-bg); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+    .chart-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .chart-coin-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .time-btn-group { display: flex; background: var(--time-btn-bg); padding: 3px; border-radius: 8px; gap: 2px; }
+    .time-btn { border: none; background: transparent; padding: 6px 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); border-radius: 6px; cursor: pointer; }
+    .time-btn.active { background: var(--primary-blue); color: #ffffff; }
+
+    .chart-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
+    .chart-stat-box { background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; text-align: center; transition: all 0.3s; }
+    .chart-stat-box span { font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 4px; }
+    .chart-stat-box strong { font-size: 0.95rem; font-weight: 700; }
+
+    .lower-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+
+    .news-slider-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; position: relative; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s; }
+    .news-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .news-link-title { text-decoration: none; color: inherit; transition: opacity 0.2s; }
+    .news-link-title:hover { opacity: 0.8; }
+    .news-title-badge { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; color: var(--text-main); }
+    .news-nav-btns { display: flex; gap: 6px; }
+    .news-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-card); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--text-muted); }
+    .news-btn:hover { background: var(--primary-blue); color: #ffffff; border-color: var(--primary-blue); }
+
+    .news-slide-item { display: flex; gap: 16px; align-items: center; animation: fadeIn 0.3s ease; text-decoration: none; color: inherit; cursor: pointer; }
+    .news-slide-item.hidden-slide { display: none; }
+    .news-img { width: 130px; height: 95px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .news-content h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; color: var(--text-main); line-height: 1.3; }
+    .news-content p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px; }
+    .news-meta { display: flex; gap: 10px; font-size: 0.7rem; color: var(--primary-blue); font-weight: 600; }
+
+    .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .guide-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; transition: all 0.3s; }
+    .guide-icon { width: 32px; height: 32px; background: rgba(27, 100, 242, 0.1); color: var(--primary-blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+    .guide-text h5 { font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
+    .guide-text p { font-size: 0.72rem; color: var(--text-muted); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 991px) {
+        .main-grid { grid-template-columns: 1fr !important; gap: 15px !important; }
+        .lower-grid { grid-template-columns: 1fr !important; gap: 15px !important; }
+        .global-bar { grid-template-columns: 1fr !important; gap: 10px !important; }
+        .card { width: 100% !important; box-sizing: border-box !important; }
+        .chart-stats { grid-template-columns: 1fr 1fr 1fr !important; font-size: 0.8rem; }
+        .carousel-btn { display: none !important; }
+        .news-slide-item { flex-direction: column !important; align-items: flex-start !important; }
+        .news-img { width: 100% !important; height: 150px !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Sayfada tek h1: SEO ana başlığı (görsel olarak hafif, tasarımı bozmuyor) -->
+<div class="dashboard-page-header">
+    <h1>{{ t.dashboard_heading }}</h1>
+    <p>{{ t.dashboard_subheading }}</p>
+</div>
+
+<!-- KÜRESEL PİYASA BİLGİ ŞERİDİ -->
+<div class="global-bar">
+    <div class="global-card">
+        <div class="global-icon"><i class="fa-solid fa-globe"></i></div>
+        <div class="global-info">
+            <span>{{ t.global_market_cap }}</span>
+            <strong>${{ "{:,.0f}".format(global_data.total_market_cap) }}</strong>
+        </div>
+    </div>
+    <div class="global-card">
+        <div class="global-icon"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="global-info">
+            <span>{{ t.global_volume }}</span>
+            <strong>${{ "{:,.0f}".format(global_data.total_volume) }}</strong>
+        </div>
+    </div>
+</div>
+
+<!-- KAYDIRMALI COIN KARTLARI -->
+<div class="ticker-carousel-wrapper">
+    <button type="button" class="carousel-btn left" onclick="scrollTicker(-250)"><i class="fa-solid fa-chevron-left"></i></button>
+    <div class="ticker-track" id="tickerTrack">
+        {% for coin_id, info in coins_info.items() %}
+        <div class="ticker-card" style="cursor: pointer;" onclick="updateChart('{{ coin_id }}', currentTimeframe)">
+            <div class="ticker-header">
+                <img src="{{ info.icon }}" alt="{{ info.name }}" class="coin-icon" loading="lazy" width="24" height="24">
+                <div>
+                    <div class="ticker-title">{{ info.name }}</div>
+                    <div class="ticker-symbol">{{ info.symbol }} / USD</div>
+                </div>
+            </div>
+            <div class="ticker-price">${{ "{:,.2f}".format(crypto_data[coin_id].usd) }}</div>
+            <div class="ticker-change {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
+                <i class="fa-solid {% if crypto_data[coin_id].usd_24h_change >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
+                {{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
+            </div>
+            <svg class="sparkline-svg" viewBox="0 0 50 25">
+                <path d="M0,20 Q10,5 25,15 T50,5" fill="none" stroke="{% if crypto_data[coin_id].usd_24h_change >= 0 %}#10b981{% else %}#ef4444{% endif %}" stroke-width="2"/>
+            </svg>
+        </div>
+        {% endfor %}
+    </div>
+    <button type="button" class="carousel-btn right" onclick="scrollTicker(250)"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+
+<!-- ÜÇLÜ ANA IZGARA -->
+<div class="main-grid">
+    <!-- SOL TARAF: PİYASA RADARI -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-bolt" style="color: #f59e0b;"></i>
+            <span>{{ t.title_radar }}</span>
+        </div>
+
+        <div class="radar-tabs">
+            <button type="button" class="radar-tab-btn active" onclick="switchRadarTab('gainers', this)">{{ t.tab_gainers }}</button>
+            <button type="button" class="radar-tab-btn" onclick="switchRadarTab('losers', this)">{{ t.tab_losers }}</button>
+            <button type="button" class="radar-tab-btn" onclick="switchRadarTab('trending', this)">{{ t.tab_trending }}</button>
+        </div>
+
+        <div id="radar-gainers" class="radar-list">
+            {% for coin in gainers %}
+            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
+                <div class="radar-coin-info">
+                    <img src="{{ coin.icon }}" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
+                    <div>
+                        <div class="radar-coin-name">{{ coin.name }}</div>
+                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-badge up">+{{ "{:.2f}".format(coin.change) }}%</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="radar-losers" class="radar-list" style="display: none;">
+            {% for coin in losers %}
+            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
+                <div class="radar-coin-info">
+                    <img src="{{ coin.icon }}" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
+                    <div>
+                        <div class="radar-coin-name">{{ coin.name }}</div>
+                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-badge down">{{ "{:.2f}".format(coin.change) }}%</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="radar-trending" class="radar-list" style="display: none;">
+            {% for coin in trending %}
+            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
+                <div class="radar-coin-info">
+                    <img src="{{ coin.icon }}" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
+                    <div>
+                        <div class="radar-coin-name">{{ coin.name }}</div>
+                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-badge {% if coin.change >= 0 %}up{% else %}down{% endif %}">
+                        {% if coin.change >= 0 %}+{% endif %}{{ "{:.2f}".format(coin.change) }}%
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ORTA TARAF: CANLI GRAFİK KARTI -->
+    <div class="card">
+        <div class="chart-header-row">
+            <div class="chart-coin-title">
+                <img id="chart-coin-icon" src="https://assets.coingecko.com/coins/images/1/large/bitcoin.png" class="coin-icon" alt="Bitcoin" width="24" height="24">
+                <span id="chart-title">Bitcoin {{ t.chart_trend_24h }}</span>
+            </div>
+            <div class="time-btn-group">
+                <button type="button" class="time-btn active" onclick="changeTimeframe('1')">1G</button>
+                <button type="button" class="time-btn" onclick="changeTimeframe('7')">7G</button>
+                <button type="button" class="time-btn" onclick="changeTimeframe('30')">30G</button>
+            </div>
+        </div>
+        <div style="position: relative; height: 280px; width: 100%;">
+            <canvas id="cryptoTrendChart"></canvas>
+        </div>
+        <div class="chart-stats">
+            <div class="chart-stat-box"><span>{{ t.stat_high }}</span><strong id="stat-max">$-</strong></div>
+            <div class="chart-stat-box"><span>{{ t.stat_low }}</span><strong id="stat-min">$-</strong></div>
+            <div class="chart-stat-box"><span>{{ t.stat_avg }}</span><strong id="stat-avg">$-</strong></div>
+        </div>
+    </div>
+
+    <!-- SAĞ TARAF: MARKET SNAPSHOT -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-chart-pie" style="color: var(--primary-blue);"></i>
+            <span>{{ t.title_snapshot }}</span>
+        </div>
+
+        <div class="snapshot-container">
+            <div class="snapshot-item">
+                <div class="snapshot-header">
+                    <span class="snapshot-title">{{ t.lbl_fear_greed }}</span>
+                    <span class="snapshot-val" style="color: #10b981;">{{ fear_greed.label }}</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width: {{ fear_greed.value }}%; background: #10b981;"></div>
+                </div>
+            </div>
+
+            <div class="snapshot-item">
+                <div class="snapshot-header">
+                    <span class="snapshot-title">{{ t.lbl_btc_dominance }}</span>
+                    <span class="snapshot-val">{{ "%.1f"|format(global_data.btc_dominance) }}%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width: {{ global_data.btc_dominance }}%; background: var(--primary-blue);"></div>
+                </div>
+            </div>
+
+            <div class="snapshot-item">
+                <div class="snapshot-header">
+                    <span class="snapshot-title">{{ t.lbl_eth_dominance }}</span>
+                    <span class="snapshot-val">{{ "%.1f"|format(global_data.eth_dominance) }}%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width: {{ global_data.eth_dominance }}%; background: #8b5cf6;"></div>
+                </div>
+            </div>
+
+            <div class="snapshot-item">
+                <div class="snapshot-header">
+                    <span class="snapshot-title">{{ t.lbl_market_status }}</span>
+                    <span class="snapshot-val" style="color: #10b981;">{{ volume_status.label }}</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width: {{ volume_status.bar_percent }}%; background: #f59e0b;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ALT HABERLER VE REHBER -->
+<div class="lower-grid">
+    <div class="news-slider-card">
+        <div class="news-header">
+            <!-- NOT: eski href="/news" dil önekisiz ve kırıktı, düzeltildi -->
+            <a href="/{{ lang }}/news" class="news-link-title">
+                <div class="news-title-badge">
+                    <i class="fa-regular fa-newspaper" style="color: var(--primary-blue);"></i>
+                    <span>{{ t.title_news }}</span>
+                    <i class="fa-solid fa-arrow-right" style="font-size: 0.7rem; color: var(--text-muted); margin-left: 4px;"></i>
+                </div>
+            </a>
+            <div class="news-nav-btns">
+                <button type="button" class="news-btn" onclick="prevNews()"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="news-btn" onclick="nextNews()"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        {% for news in news_list %}
+        <!-- NOT: news.title_en/summary_en/time_en artık mevcut değil - get_latest_news(lang)
+             zaten doğru dilde tek bir "title"/"summary"/"time" döndürüyor, ayrı
+             data-title-tr/en attribute'larına gerek yok -->
+        <a href="/{{ lang }}/news" class="news-slide-item {% if not loop.first %}hidden-slide{% endif %}" id="slide-{{ loop.index0 }}">
+            <img src="{{ news.image }}" alt="{{ news.title }}" class="news-img" loading="lazy">
+            <div class="news-content">
+                <h4>{{ news.title }}</h4>
+                <p>{{ news.summary }}</p>
+                <div class="news-meta">
+                    <span><i class="fa-regular fa-building"></i> {{ news.source }}</span>
+                    <span><i class="fa-regular fa-clock"></i> {{ news.time }}</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="card" style="padding: 16px;">
+        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">{{ t.title_how_to }}</h4>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">{{ t.desc_how_to }}</p>
+        <div class="guide-grid">
+            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-rotate"></i></div><div class="guide-text"><h5>{{ t.guide_converter_title }}</h5><p>{{ t.guide_converter_desc }}</p></div></div>
+            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-calculator"></i></div><div class="guide-text"><h5>{{ t.guide_dca_title }}</h5><p>{{ t.guide_dca_desc }}</p></div></div>
+            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-chart-simple"></i></div><div class="guide-text"><h5>{{ t.guide_market_title }}</h5><p>{{ t.guide_market_desc }}</p></div></div>
+            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-wallet"></i></div><div class="guide-text"><h5>{{ t.guide_portal_title }}</h5><p>{{ t.guide_portal_desc }}</p></div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // NOT: Eski "if (typeof i18nData !== 'undefined')" bloğu tamamen kaldırıldı -
+    // i18nData artık hiç tanımlı değil, bu kod hiçbir zaman çalışmıyordu (ölü kod).
+    // Aşağıdaki iki satır, grafik başlığının doğru dilde render edilmesi için
+    // Jinja'dan güvenli şekilde aktarılıyor.
+    const chartTrend24h = {{ t.chart_trend_24h | tojson }};
+    const chartTrendDaysTemplate = {{ t.chart_trend_days_template | tojson }};
+
+    const jsonPricesRaw = document.createElement('div');
+    jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
+    let cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
+
+    const jsonInfoRaw = document.createElement('div');
+    jsonInfoRaw.innerHTML = '{{ coins_info | tojson | safe }}';
+    const coinsInfo = JSON.parse(jsonInfoRaw.innerText);
+
+    function formatNumber(num, decimals = 2) {
+        return num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function refreshLivePrices() {
+        location.reload();
+    }
+
+    function scrollTicker(val) {
+        document.getElementById('tickerTrack').scrollBy({ left: val, behavior: 'smooth' });
+    }
+
+    function switchRadarTab(tabName, btnElement) {
+        document.querySelectorAll('.radar-tab-btn').forEach(btn => btn.classList.remove('active'));
+        btnElement.classList.add('active');
+
+        document.getElementById('radar-gainers').style.display = 'none';
+        document.getElementById('radar-losers').style.display = 'none';
+        document.getElementById('radar-trending').style.display = 'none';
+
+        document.getElementById('radar-' + tabName).style.display = 'flex';
+    }
+
+    let currentSlide = 0;
+    const totalSlides = document.querySelectorAll('.news-slide-item').length;
+
+    function showSlide(index) {
+        for (let i = 0; i < totalSlides; i++) {
+            const el = document.getElementById('slide-' + i);
+            if (el) {
+                if (i === index) el.classList.remove('hidden-slide');
+                else el.classList.add('hidden-slide');
+            }
+        }
+    }
+
+    function nextNews() { if (totalSlides > 0) { currentSlide = (currentSlide + 1) % totalSlides; showSlide(currentSlide); } }
+    function prevNews() { if (totalSlides > 0) { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; showSlide(currentSlide); } }
+    setInterval(nextNews, 6000);
+
+    const ctx = document.getElementById('cryptoTrendChart').getContext('2d');
+    let cryptoChart;
+    let currentCoinId = 'bitcoin';
+    let currentTimeframe = '1';
+
+    function updateChart(coinId, timeframe = '1') {
+        currentCoinId = coinId;
+        currentTimeframe = timeframe;
+        const coinName = coinsInfo[coinId].name;
+
+        // DÜZELTME: eski kod "typeof currentLang !== 'undefined'" kontrolü yapıyordu
+        // ama currentLang artık hiçbir yerde tanımlı değil - bu yüzden İngilizce
+        // sayfada bile grafik başlığı hep Türkçe basılıyordu. Artık sunucudan
+        // gelen (lang'e göre doğru) metin şablonları kullanılıyor.
+        const timeframeText = timeframe === '1' ? chartTrend24h : chartTrendDaysTemplate.replace('{days}', timeframe);
+        document.getElementById('chart-title').innerText = coinName + ' ' + timeframeText;
+        document.getElementById('chart-coin-icon').src = coinsInfo[coinId].icon;
+
+        fetch('/api/chart/' + coinId + '?days=' + timeframe)
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (cryptoChart) cryptoChart.destroy();
+                if (!data.prices || data.prices.length === 0) return;
+
+                const maxPrice = Math.max(...data.prices);
+                const minPrice = Math.min(...data.prices);
+                const avgPrice = data.prices.reduce(function(a, b) { return a + b; }, 0) / data.prices.length;
+
+                document.getElementById('stat-max').innerText = '$' + formatNumber(maxPrice);
+                document.getElementById('stat-min').innerText = '$' + formatNumber(minPrice);
+                document.getElementById('stat-avg').innerText = '$' + formatNumber(avgPrice);
+
+                const isDark = typeof currentTheme !== 'undefined' && currentTheme === 'dark';
+                const lineColor = isDark ? '#60a5fa' : '#1b64f2';
+                const gridColor = isDark ? '#2a3447' : '#f3f4f6';
+                const tickColor = isDark ? '#9ca3af' : '#6b7280';
+
+                const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+                if (isDark) {
+                    gradient.addColorStop(0, 'rgba(96, 165, 250, 0.35)');
+                    gradient.addColorStop(1, 'rgba(96, 165, 250, 0.0)');
+                } else {
+                    gradient.addColorStop(0, 'rgba(27, 100, 242, 0.25)');
+                    gradient.addColorStop(1, 'rgba(27, 100, 242, 0.0)');
+                }
+
+                cryptoChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Fiyat',
+                            data: data.prices,
+                            borderColor: lineColor,
+                            backgroundColor: gradient,
+                            borderWidth: 2.5,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } } }
+                        }
+                    }
+                });
+            });
+    }
+
+    function changeTimeframe(days) {
+        document.querySelectorAll('.time-btn').forEach(function(btn) { btn.classList.remove('active'); });
+        if (window.event && window.event.target) window.event.target.classList.add('active');
+        updateChart(currentCoinId, days);
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const selectedCoinFromUrl = urlParams.get('coin');
+    if (selectedCoinFromUrl && coinsInfo[selectedCoinFromUrl]) {
+        updateChart(selectedCoinFromUrl, '1');
+    } else {
+        updateChart(currentCoinId, '1');
+    }
+</script>
+{% endblock %}

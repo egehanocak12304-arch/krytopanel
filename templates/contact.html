@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.contact_page_title }}{% endblock %}
+{% block seo_description %}{{ t.contact_page_description }}{% endblock %}
+{% block og_title %}{{ t.contact_page_title }}{% endblock %}
+{% block og_description %}{{ t.contact_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .legal-page { max-width: 760px; margin: 0 auto; }
+    .legal-page h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 18px; }
+    .legal-page p { font-size: 0.9rem; line-height: 1.7; color: var(--text-main); margin-bottom: 14px; }
+    .legal-page a { color: var(--primary-blue); text-decoration: none; font-weight: 600; }
+    .legal-page a:hover { text-decoration: underline; }
+    .contact-box {
+        background: var(--stat-box-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 8px;
+    }
+    .contact-box i { font-size: 1.3rem; color: var(--primary-blue); }
+    .contact-box a { font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card legal-page">
+    <h1>{{ t.footer_contact }}</h1>
+
+    {% if lang == 'en' %}
+        <p>Have a question, found an error on the site, or want to share feedback about KryptoPanel? I'd be glad to hear from you.</p>
+
+        <div class="contact-box">
+            <i class="fa-regular fa-envelope"></i>
+            <!-- TODO: gerçek e-posta adresinizle değiştirin -->
+            <a href="mailto:kryptopanel.info@gmail.com">kryptopanel.info@gmail.com</a>
+        </div>
+
+        <p style="margin-top: 18px;">Please note: KryptoPanel is an independent, personal project. For questions about the accuracy of a specific news article, contact the original publisher directly - see our <a href="/{{ lang }}/risk-disclaimer">Risk Disclaimer</a> for details.</p>
+    {% else %}
+        <p>Bir sorunuz mu var, sitede bir hata mı gördünüz, ya da KryptoPanel hakkında geri bildirimde mi bulunmak istiyorsunuz? Sizden haber almaktan memnuniyet duyarım.</p>
+
+        <div class="contact-box">
+            <i class="fa-regular fa-envelope"></i>
+            <!-- TODO: gerçek e-posta adresinizle değiştirin -->
+            <a href="mailto:kryptopanel.info@gmail.com">kryptopanel.info@gmail.com</a>
+        </div>
+
+        <p style="margin-top: 18px;">Not: KryptoPanel bağımsız, bireysel bir projedir. Belirli bir haber makalesinin doğruluğuyla ilgili sorularınız için doğrudan orijinal yayıncıyla iletişime geçin - detaylar için <a href="/{{ lang }}/risk-disclaimer">Risk Uyarısı</a> sayfamıza bakabilirsiniz.</p>
+    {% endif %}
+</div>
+{% endblock %}

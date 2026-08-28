@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.converter_page_title }}{% endblock %}
+{% block seo_description %}{{ t.converter_page_description }}{% endblock %}
+{% block og_title %}{{ t.converter_page_title }}{% endblock %}
+{% block og_description %}{{ t.converter_page_description }}{% endblock %}
+{% block twitter_title %}{{ t.converter_page_title }}{% endblock %}
+{% block twitter_description %}{{ t.converter_page_description }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .converter-page-grid {
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 25px;
+        align-items: start;
+    }
+
+    .converter-header {
+        margin-bottom: 25px;
+    }
+    .converter-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .converter-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .quick-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .quick-pair-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s;
+    }
+    .quick-pair-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .pair-symbols { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+    .pair-rate { text-align: right; }
+    .pair-rate strong { display: block; font-size: 1.05rem; font-weight: 800; color: var(--primary-blue); }
+    .pair-rate span { font-size: 0.75rem; color: var(--text-muted); }
+
+    .conversion-flow-box {
+        background: var(--stat-box-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        margin-top: 15px;
+    }
+    .flow-value-large {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--primary-blue);
+        margin: 8px 0;
+    }
+    .swap-icon-divider {
+        margin: 12px 0;
+        color: var(--text-muted);
+        font-size: 1.2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="converter-header">
+    <!-- Sayfada tek h1: SEO açısından ana başlık burası -->
+    <h1>{{ t.converter_heading }}</h1>
+    <p>{{ t.converter_subheading }}</p>
+</div>
+
+<!-- POPÜLER PARİTELER KOŞU BANDI / KARTLARI -->
+<div class="quick-cards-grid">
+    <div class="quick-pair-card">
+        <div class="pair-symbols">
+            <i class="fa-solid fa-coins" style="color: #f7931a;"></i> BTC / USD
+        </div>
+        <div class="pair-rate">
+            <strong>${{ "{:,.2f}".format(crypto_data['bitcoin'].usd) }}</strong>
+            <span>1 BTC</span>
+        </div>
+    </div>
+    <div class="quick-pair-card">
+        <div class="pair-symbols">
+            <i class="fa-solid fa-coins" style="color: #627eea;"></i> ETH / USD
+        </div>
+        <div class="pair-rate">
+            <strong>${{ "{:,.2f}".format(crypto_data['ethereum'].usd) }}</strong>
+            <span>1 ETH</span>
+        </div>
+    </div>
+    <div class="quick-pair-card">
+        <div class="pair-symbols">
+            <i class="fa-solid fa-coins" style="color: #10b981;"></i> BTC / TRY
+        </div>
+        <div class="pair-rate">
+            <strong>₺{{ "{:,.2f}".format(crypto_data['bitcoin'].try) }}</strong>
+            <span>1 BTC</span>
+        </div>
+    </div>
+    <div class="quick-pair-card">
+        <div class="pair-symbols">
+            <i class="fa-solid fa-coins" style="color: #14f195;"></i> SOL / USD
+        </div>
+        <div class="pair-rate">
+            <strong>${{ "{:,.2f}".format(crypto_data['solana'].usd) }}</strong>
+            <span>1 SOL</span>
+        </div>
+    </div>
+</div>
+
+<div class="converter-page-grid">
+    <!-- DÖNÜŞTÜRÜCÜ FORM KARTI -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-arrows-rotate"></i> <span>{{ t.title_converter_form }}</span>
+        </div>
+
+        <form id="page-converter-form" onsubmit="event.preventDefault();">
+            <div class="form-group">
+                <label for="page_calc_type">{{ t.label_direction }}</label>
+                <select id="page_calc_type" class="form-select" onchange="handleConverterTypeChange()">
+                    <option value="usd_to_crypto">{{ t.opt_usd_to_crypto }}</option>
+                    <option value="crypto_to_fiat">{{ t.opt_crypto_to_fiat }}</option>
+                    <option value="crypto_to_crypto">{{ t.opt_swap }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="page_coin_type">{{ t.label_source_coin }}</label>
+                <select id="page_coin_type" class="form-select" onchange="runPageConverter()">
+                    {% for coin_id, info in coins_info.items() %}
+                        <option value="{{ coin_id }}">{{ info.name }} ({{ info.symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" id="page_target_coin_group" style="display: none;">
+                <label for="page_target_coin_type">{{ t.label_target_coin }}</label>
+                <select id="page_target_coin_type" class="form-select" onchange="runPageConverter()">
+                    {% for coin_id, info in coins_info.items() %}
+                        <option value="{{ coin_id }}">{{ info.name }} ({{ info.symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="page_amount">{{ t.label_amount }}</label>
+                <input type="number" step="any" id="page_amount" class="form-control" placeholder="{{ t.placeholder_amount }}" value="1" oninput="runPageConverter()">
+            </div>
+        </form>
+    </div>
+
+    <!-- SAĞ CANLI DÖNÜŞÜM ÖZET KARTI -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-receipt"></i> <span>{{ t.title_conversion_summary }}</span>
+        </div>
+
+        <div class="conversion-flow-box">
+            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ t.lbl_you_pay }}</span>
+            <div id="flow-source-val" class="flow-value-large">1 BTC</div>
+
+            <div class="swap-icon-divider">
+                <i class="fa-solid fa-arrow-down-long"></i>
+            </div>
+
+            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ t.lbl_you_get }}</span>
+            <div id="flow-target-val" class="flow-value-large" style="color: var(--green-up);">$0.00</div>
+
+            <div id="flow-secondary-val" style="margin-top: 10px; font-weight: 600; color: var(--text-muted); font-size: 0.9rem;">₺0.00</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // NOT: Eski i18nData / applyLanguage çağrıları kaldırıldı.
+    // Bu sayfadaki tüm metinler artık sunucu tarafında {{ t.xxx }} ile
+    // doğrudan doğru dilde render ediliyor - client-side çeviriye gerek yok.
+
+    const jsonPricesRaw = document.createElement('div');
+    jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
+    let cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
+
+    const jsonInfoRaw = document.createElement('div');
+    jsonInfoRaw.innerHTML = '{{ coins_info | tojson | safe }}';
+    const coinsInfo = JSON.parse(jsonInfoRaw.innerText);
+
+    function formatNumber(num, decimals = 2) {
+        return num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function handleConverterTypeChange() {
+        const type = document.getElementById('page_calc_type').value;
+        const targetGroup = document.getElementById('page_target_coin_group');
+        targetGroup.style.display = (type === 'crypto_to_crypto') ? 'block' : 'none';
+        runPageConverter();
+    }
+
+    function runPageConverter() {
+        const coin = document.getElementById('page_coin_type').value;
+        const calcType = document.getElementById('page_calc_type').value;
+        const amount = parseFloat(document.getElementById('page_amount').value);
+
+        const sourceEl = document.getElementById('flow-source-val');
+        const targetEl = document.getElementById('flow-target-val');
+        const secondaryEl = document.getElementById('flow-secondary-val');
+
+        if (isNaN(amount) || amount <= 0) {
+            sourceEl.innerText = '-';
+            targetEl.innerText = '-';
+            secondaryEl.innerText = '';
+            return;
+        }
+
+        const rates = cryptoPrices[coin];
+        const symbol = coinsInfo[coin].symbol;
+
+        if (calcType === 'usd_to_crypto') {
+            const cryptoValue = amount / rates.usd;
+            sourceEl.innerText = '$' + formatNumber(amount);
+            targetEl.innerText = formatNumber(cryptoValue, 6) + ' ' + symbol;
+            secondaryEl.innerText = '≈ ₺' + formatNumber(amount * (rates.try / rates.usd));
+        } else if (calcType === 'crypto_to_fiat') {
+            sourceEl.innerText = amount + ' ' + symbol;
+            targetEl.innerText = '$' + formatNumber(amount * rates.usd);
+            secondaryEl.innerText = '₺' + formatNumber(amount * rates.try);
+        } else if (calcType === 'crypto_to_crypto') {
+            const targetCoin = document.getElementById('page_target_coin_type').value;
+            const targetSymbol = coinsInfo[targetCoin].symbol;
+            const finalValue = (amount * rates.usd) / cryptoPrices[targetCoin].usd;
+
+            sourceEl.innerText = amount + ' ' + symbol;
+            targetEl.innerText = formatNumber(finalValue, 6) + ' ' + targetSymbol;
+            secondaryEl.innerText = '≈ $' + formatNumber(amount * rates.usd);
+        }
+    }
+
+    runPageConverter();
+</script>
+{% endblock %}
