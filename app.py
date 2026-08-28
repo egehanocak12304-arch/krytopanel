@@ -9,6 +9,14 @@ from deep_translator import GoogleTranslator
 
 app = Flask(__name__)
 
+# NOT: CoinGecko gibi bazı ücretsiz API'ler, User-Agent başlığı olmayan
+# istekleri (özellikle Render/Heroku gibi paylaşılan bulut IP'lerinden
+# gelenleri) şüpheli/bot trafiği sayıp engelleyebiliyor. Bu yüzden tüm
+# dış API isteklerinde standart bir tarayıcı User-Agent'ı gönderiyoruz.
+HTTP_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (compatible; KryptoPanel/1.0; +https://kryptopanel.onrender.com)'
+}
+
 SUPPORTED_LANGS = ['tr', 'en']
 DEFAULT_LANG = 'tr'
 
@@ -288,7 +296,7 @@ def get_global_data():
     if 'data' in global_cache and (now - global_cache['time']) < timedelta(minutes=5):
         return global_cache['data']
     try:
-        res = requests.get('https://api.coingecko.com/api/v3/global', timeout=5).json()
+        res = requests.get('https://api.coingecko.com/api/v3/global', headers=HTTP_HEADERS, timeout=10).json()
         dominance = res['data'].get('market_cap_percentage', {})
         data = {
             'total_market_cap': res['data']['total_market_cap']['usd'],
@@ -299,9 +307,11 @@ def get_global_data():
         global_cache['data'] = data
         global_cache['time'] = now
         return data
-    except Exception:
-        # NOT: bunlar sadece API ulaşılamazsa gösterilecek yedek (fallback)
-        # değerler - normal koşullarda her zaman canlı veri kullanılır.
+    except Exception as e:
+        # NOT: hatayı loglara yazdırıyoruz - Render/hosting panelindeki
+        # "Logs" sekmesinde görünür, ileride benzer bir sorun çıkarsa
+        # sebebini tahmin etmek yerine doğrudan görebilirsiniz.
+        print(f"[get_global_data] API hatası: {e}")
         return {'total_market_cap': 2274524321232, 'total_volume': 65590625138, 'btc_dominance': 0.0, 'eth_dominance': 0.0}
 
 
@@ -326,7 +336,7 @@ def get_fear_greed(lang='tr'):
         value, classification = fear_greed_cache['data']
     else:
         try:
-            res = requests.get('https://api.alternative.me/fng/?limit=1', timeout=5).json()
+            res = requests.get('https://api.alternative.me/fng/?limit=1', headers=HTTP_HEADERS, timeout=10).json()
             entry = res['data'][0]
             value = int(entry['value'])
             classification = entry['value_classification']
@@ -377,7 +387,7 @@ def get_crypto_data():
     ids = ','.join(SUPPORTED_COINS.keys())
     url = f"https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies=usd,try&include_24hr_change=true"
     try:
-        res = requests.get(url, timeout=5).json()
+        res = requests.get(url, headers=HTTP_HEADERS, timeout=10).json()
         cleaned_data = {}
         for coin_id in SUPPORTED_COINS.keys():
             coin_res = res.get(coin_id, {})
@@ -394,7 +404,8 @@ def get_crypto_data():
         price_cache['data'] = cleaned_data
         price_cache['time'] = now
         return cleaned_data
-    except Exception:
+    except Exception as e:
+        print(f"[get_crypto_data] API hatası: {e}")
         if 'data' in price_cache:
             return price_cache['data']
         return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
@@ -724,7 +735,7 @@ def get_chart_data(coin_id):
     try:
         interval = 'hourly' if days == '1' else 'daily'
         url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart?vs_currency=usd&days={days}&interval={interval}"
-        res = requests.get(url, timeout=5).json()
+        res = requests.get(url, headers=HTTP_HEADERS, timeout=10).json()
 
         labels, prices = [], []
         for item in res.get('prices', []):
