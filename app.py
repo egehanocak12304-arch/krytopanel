@@ -9,6 +9,35 @@ from deep_translator import GoogleTranslator
 
 app = Flask(__name__)
 
+
+@app.template_filter('format_price')
+def format_price(value):
+    """
+    Fiyatları akıllıca formatlar: 1$ ve üzeri fiyatlarda standart 2 ondalık
+    basamak yeterlidir, ama SHIB gibi çok düşük fiyatlı coinlerde 2 ondalık
+    basamak her zaman "$0.00" gösterip yanıltıcı oluyordu. Bu filtre, fiyat
+    ne kadar küçükse o kadar fazla ondalık basamak göstererek gerçek değeri
+    yansıtır.
+    """
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return "0.00"
+
+    abs_value = abs(value)
+    if abs_value == 0:
+        decimals = 2
+    elif abs_value >= 0.01:
+        # 1 sentin üzeri: standart 2 ondalık basamak zaten yeterli ve
+        # 0.00'a yuvarlanmaz (örn. MATIC $0.13, DOGE $0.08 eskisi gibi kalır)
+        decimals = 2
+    elif abs_value >= 0.0001:
+        decimals = 6
+    else:
+        decimals = 8
+
+    return f"{value:,.{decimals}f}"
+
 # NOT: CoinGecko gibi bazı ücretsiz API'ler, User-Agent başlığı olmayan
 # istekleri (özellikle Render/Heroku gibi paylaşılan bulut IP'lerinden
 # gelenleri) şüpheli/bot trafiği sayıp engelleyebiliyor. Bu yüzden tüm

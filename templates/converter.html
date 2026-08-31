@@ -80,7 +80,7 @@
             <i class="fa-solid fa-coins" style="color: #f7931a;"></i> BTC / USD
         </div>
         <div class="pair-rate">
-            <strong>${{ "{:,.2f}".format(crypto_data['bitcoin'].usd) }}</strong>
+            <strong>${{ crypto_data['bitcoin'].usd | format_price }}</strong>
             <span>1 BTC</span>
         </div>
     </div>
@@ -89,7 +89,7 @@
             <i class="fa-solid fa-coins" style="color: #627eea;"></i> ETH / USD
         </div>
         <div class="pair-rate">
-            <strong>${{ "{:,.2f}".format(crypto_data['ethereum'].usd) }}</strong>
+            <strong>${{ crypto_data['ethereum'].usd | format_price }}</strong>
             <span>1 ETH</span>
         </div>
     </div>
@@ -98,7 +98,7 @@
             <i class="fa-solid fa-coins" style="color: #10b981;"></i> BTC / TRY
         </div>
         <div class="pair-rate">
-            <strong>₺{{ "{:,.2f}".format(crypto_data['bitcoin'].try) }}</strong>
+            <strong>₺{{ crypto_data['bitcoin'].try | format_price }}</strong>
             <span>1 BTC</span>
         </div>
     </div>
@@ -107,7 +107,7 @@
             <i class="fa-solid fa-coins" style="color: #14f195;"></i> SOL / USD
         </div>
         <div class="pair-rate">
-            <strong>${{ "{:,.2f}".format(crypto_data['solana'].usd) }}</strong>
+            <strong>${{ crypto_data['solana'].usd | format_price }}</strong>
             <span>1 SOL</span>
         </div>
     </div>

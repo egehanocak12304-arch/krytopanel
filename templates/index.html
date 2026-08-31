@@ -148,7 +148,7 @@
                     <div class="ticker-symbol">{{ info.symbol }} / USD</div>
                 </div>
             </div>
-            <div class="ticker-price">${{ "{:,.2f}".format(crypto_data[coin_id].usd) }}</div>
+            <div class="ticker-price">${{ crypto_data[coin_id].usd | format_price }}</div>
             <div class="ticker-change {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
                 <i class="fa-solid {% if crypto_data[coin_id].usd_24h_change >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
                 {{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
@@ -188,7 +188,7 @@
                     </div>
                 </div>
                 <div>
-                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
                     <div class="radar-badge up">+{{ "{:.2f}".format(coin.change) }}%</div>
                 </div>
             </div>
@@ -206,7 +206,7 @@
                     </div>
                 </div>
                 <div>
-                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
                     <div class="radar-badge down">{{ "{:.2f}".format(coin.change) }}%</div>
                 </div>
             </div>
@@ -224,7 +224,7 @@
                     </div>
                 </div>
                 <div>
-                    <div class="radar-price">${{ "{:,.2f}".format(coin.price_usd) }}</div>
+                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
                     <div class="radar-badge {% if coin.change >= 0 %}up{% else %}down{% endif %}">
                         {% if coin.change >= 0 %}+{% endif %}{{ "{:.2f}".format(coin.change) }}%
                     </div>
