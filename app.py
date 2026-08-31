@@ -816,6 +816,14 @@ Sitemap: {}sitemap.xml
     return Response(content, mimetype='text/plain')
 
 
+@app.route('/ads.txt')
+def ads_txt():
+    # NOT: Google AdSense'in beklediği doğrulama dosyası. "pub-..." numarası
+    # AdSense kodundaki (ca-pub-4409199669777905) numarayla aynı olmalı.
+    content = "google.com, pub-4409199669777905, DIRECT, f08c47fec0942fa0\n"
+    return Response(content, mimetype='text/plain')
+
+
 @app.route('/sitemap.xml')
 def sitemap():
     # NOT: /markets?coin=xxx gibi query-string URL'ler kasıtlı olarak
