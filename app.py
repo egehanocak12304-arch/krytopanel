@@ -17,6 +17,15 @@ HTTP_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (compatible; KryptoPanel/1.0; +https://kryptopanel.onrender.com)'
 }
 
+# NOT: CoinGecko'nun ücretsiz "Demo" API anahtarı (coingecko.com/en/api/pricing
+# üzerinden ücretsiz alınır) paylaşılan/anonim IP kotası yerine size özel bir
+# kota tanır. Render'da COINGECKO_API_KEY ortam değişkenini eklediğinizde bu
+# kod otomatik olarak devreye girer - başka hiçbir değişiklik gerekmez.
+# Anahtar eklenmemişse anonim (paylaşılan kota ile) çalışmaya devam eder.
+COINGECKO_API_KEY = os.environ.get('COINGECKO_API_KEY', '')
+if COINGECKO_API_KEY:
+    HTTP_HEADERS['x-cg-demo-api-key'] = COINGECKO_API_KEY
+
 SUPPORTED_LANGS = ['tr', 'en']
 DEFAULT_LANG = 'tr'
 
@@ -297,6 +306,12 @@ def get_global_data():
         return global_cache['data']
     try:
         res = requests.get('https://api.coingecko.com/api/v3/global', headers=HTTP_HEADERS, timeout=10).json()
+        if 'data' not in res:
+            # CoinGecko genelde rate-limit/hata durumunda {"status": {...}}
+            # gibi farklı bir yapı döndürür - bunu doğrudan loglayınca
+            # "429 rate limit" gibi asıl sebebi net görürüz.
+            print(f"[get_global_data] Beklenmeyen CoinGecko yanıtı: {res}")
+            raise ValueError("CoinGecko yanıtında 'data' anahtarı yok")
         dominance = res['data'].get('market_cap_percentage', {})
         data = {
             'total_market_cap': res['data']['total_market_cap']['usd'],
@@ -312,6 +327,13 @@ def get_global_data():
         # "Logs" sekmesinde görünür, ileride benzer bir sorun çıkarsa
         # sebebini tahmin etmek yerine doğrudan görebilirsiniz.
         print(f"[get_global_data] API hatası: {e}")
+        # ÖNCE: daha önce başarıyla çekilmiş (biraz eski ama GERÇEK) veri
+        # varsa onu göster - kota/rate-limit geçici bir sorunsa kullanıcı
+        # hâlâ gerçeğe yakın bir sayı görür, sabit/yanlış bir sayı değil.
+        if 'data' in global_cache:
+            return global_cache['data']
+        # SON ÇARE: hiç başarılı veri hiç çekilememişse (örn. site yeni
+        # açıldı ve ilk istekte de hata alındıysa) bu yedek sayılar gösterilir.
         return {'total_market_cap': 2274524321232, 'total_volume': 65590625138, 'btc_dominance': 0.0, 'eth_dominance': 0.0}
 
 
@@ -388,6 +410,9 @@ def get_crypto_data():
     url = f"https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies=usd,try&include_24hr_change=true"
     try:
         res = requests.get(url, headers=HTTP_HEADERS, timeout=10).json()
+        if not isinstance(res, dict) or not any(coin_id in res for coin_id in SUPPORTED_COINS.keys()):
+            print(f"[get_crypto_data] Beklenmeyen CoinGecko yanıtı: {res}")
+            raise ValueError("CoinGecko yanıtı beklenen coin verilerini içermiyor")
         cleaned_data = {}
         for coin_id in SUPPORTED_COINS.keys():
             coin_res = res.get(coin_id, {})
