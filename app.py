@@ -2,8 +2,10 @@ from flask import Flask, render_template, jsonify, request, redirect, Response
 import requests
 import feedparser
 import os
+import time
+import threading
 import concurrent.futures
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import re
 from deep_translator import GoogleTranslator
 
@@ -860,6 +862,99 @@ def sitemap():
 
     xml += '</urlset>'
     return Response(xml, mimetype='application/xml')
+
+
+# ---------------------------------------------------------------------------
+# KEEP-ALIVE: Render'ın ücretsiz planı 15 dakika dış trafik gelmezse siteyi
+# uyutuyor (uyanması ~1 dakika sürüyor, uyurken robots.txt'e Render kendisi
+# "hepsini engelle" cevabı veriyor - Googlebot/AdSense tarayıcısı için kötü).
+# Aşağıdaki kod, siteyi 14 dakikada bir kendi /health adresine istek atarak
+# uyanık tutar.
+#
+# ÖNEMLİ: Ping, ana sayfaya DEĞİL /health'e gider. Ana sayfaya gitseydi her
+# ping CoinGecko'ya istek attırır ve aylık 10.000'lik krediyi boşuna harcardı.
+# ---------------------------------------------------------------------------
+@app.route('/health')
+def health():
+    return Response('ok', mimetype='text/plain')
+
+
+KEEP_ALIVE_INTERVAL_SECONDS = 14 * 60
+_keep_alive_started = False
+
+# Türkiye 2016'dan beri sabit UTC+3 kullanıyor (yaz saati uygulaması yok),
+# bu yüzden ek bir saat dilimi kütüphanesine gerek kalmadan hesaplanır.
+# Render sunucuları UTC'de çalışır, sessiz saatler ise TÜRKİYE saatine göredir.
+TURKEY_TZ = timezone(timedelta(hours=3))
+
+
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+def _keep_alive_enabled():
+    # Render'da KEEP_ALIVE_ENABLED=false yazıp deploy etmeden keep-alive'ı
+    # kapatabilirsiniz (ücretsiz saat kotası yetmezse acil durum anahtarı).
+    value = os.environ.get('KEEP_ALIVE_ENABLED', 'true').strip().lower()
+    return value not in ('false', '0', 'no', 'off')
+
+
+def _in_quiet_window(now=None):
+    """
+    Gece sessiz saatlerinde (varsayılan 01:00-07:00, Türkiye saati) ping
+    atılmaz; site uykuya dalar ve ücretsiz saat tüketmez.
+    KEEP_ALIVE_QUIET_START ve KEEP_ALIVE_QUIET_END ile saatleri değiştirebilir,
+    ikisini aynı değere (örn. 0 ve 0) ayarlayarak sessiz saati kapatabilirsiniz.
+    """
+    start = _env_int('KEEP_ALIVE_QUIET_START', 1)
+    end = _env_int('KEEP_ALIVE_QUIET_END', 7)
+    if start == end:
+        return False
+    hour = (now or datetime.now(TURKEY_TZ)).hour
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end  # gece yarısını aşan aralık (örn. 22-06)
+
+
+def _keep_alive_loop(base_url):
+    health_url = base_url.rstrip('/') + '/health'
+    print(f"[keep_alive] Başlatıldı: {health_url} adresi her {KEEP_ALIVE_INTERVAL_SECONDS // 60} dakikada bir çağrılacak")
+    headers = {'User-Agent': 'KryptoPanel-KeepAlive/1.0'}
+    while True:
+        time.sleep(KEEP_ALIVE_INTERVAL_SECONDS)
+        if _in_quiet_window():
+            print("[keep_alive] sessiz saat (Türkiye saati), ping atlandı")
+            continue
+        try:
+            response = requests.get(health_url, headers=headers, timeout=30)
+            print(f"[keep_alive] ping -> {response.status_code}")
+        except Exception as e:
+            print(f"[keep_alive] ping hatası: {e}")
+
+
+def start_keep_alive():
+    """
+    Sadece Render'da (RENDER_EXTERNAL_URL otomatik tanımlı) ya da elle
+    KEEP_ALIVE_URL ayarlandığında çalışır. Kendi bilgisayarınızda bu
+    değişkenler olmadığı için hiçbir şey başlatmaz.
+    """
+    global _keep_alive_started
+    if _keep_alive_started:
+        return
+    base_url = os.environ.get('KEEP_ALIVE_URL') or os.environ.get('RENDER_EXTERNAL_URL')
+    if not base_url:
+        return
+    if not _keep_alive_enabled():
+        print("[keep_alive] KEEP_ALIVE_ENABLED=false olduğu için devre dışı")
+        return
+    _keep_alive_started = True
+    threading.Thread(target=_keep_alive_loop, args=(base_url,), daemon=True).start()
+
+
+start_keep_alive()
 
 
 if __name__ == '__main__':
