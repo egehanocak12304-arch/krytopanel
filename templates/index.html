@@ -107,6 +107,17 @@
         .news-slide-item { flex-direction: column !important; align-items: flex-start !important; }
         .news-img { width: 100% !important; height: 150px !important; }
     }
+
+    /* MOBİL (ek) */
+    @media (max-width: 640px) {
+        .dashboard-page-header h1 { font-size: 1.2rem; }
+        .global-card { padding: 14px 16px; }
+        .global-info strong { font-size: 1.05rem; }
+        .guide-grid { grid-template-columns: 1fr; }
+        .chart-header-row { flex-wrap: wrap; gap: 10px; }
+        .chart-coin-title { font-size: 1rem; }
+        .ticker-card { min-width: 170px; }
+    }
 </style>
 {% endblock %}
 

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b132b">
 
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4409199669777905"
@@ -181,7 +182,34 @@
         .footer-links a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
         .footer-links a:hover { color: var(--primary-blue); }
         .footer-dot { margin: 0 8px; color: var(--border-color); }
-    </style>
+    
+        /* ===== MOBİL UYUMLULUK ===== */
+        /* Üst menü masaüstünde ~1060px yer istiyor; bu genişliğin altında iki satıra bölünür:
+           1. satır: logo + sağ kontroller, 2. satır: yatay kaydırılabilir menü linkleri */
+        @media (max-width: 1100px) {
+            .navbar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "logo right" "links links"; height: auto; padding: 10px 16px 0; row-gap: 6px; }
+            .nav-left { display: contents; }
+            .logo-wrapper { grid-area: logo; }
+            .nav-right { grid-area: right; gap: 8px; }
+            .nav-links { grid-area: links; gap: 22px; overflow-x: auto; white-space: nowrap; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .nav-links::-webkit-scrollbar { display: none; }
+            .nav-links li { flex: 0 0 auto; }
+            .nav-links a { display: inline-block; padding: 8px 0 10px; }
+            .nav-links a.active { padding-bottom: 8px; }
+        }
+        @media (max-width: 900px) {
+            .container { padding: 0 12px; margin: 16px auto; }
+        }
+        @media (max-width: 700px) {
+            .timer-badge { display: none; }
+        }
+        @media (max-width: 640px) {
+            .card { padding: 16px; }
+            .logo-text { font-size: 1.2rem; }
+            .lang-switch-btn { min-height: 34px; }
+            footer { margin-top: 28px; }
+        }
+</style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -210,13 +238,13 @@
             <div class="timer-badge" title="Fiyatların yenilenmesine kalan süre">
                 <i class="fa-solid fa-rotate"></i>
                 <span>{{ t.timer_prices }}</span>
-                <span id="priceTimer" class="countdown-val">60s</span>
+                <span id="priceTimer" class="countdown-val">05:00</span>
             </div>
 
             <div class="timer-badge" title="Grafiklerin yenilenmesine kalan süre">
                 <i class="fa-solid fa-chart-simple"></i>
                 <span>{{ t.timer_chart }}</span>
-                <span id="chartTimer" class="countdown-val">02:00</span>
+                <span id="chartTimer" class="countdown-val">05:00</span>
             </div>
 
             <!-- TEMA DEĞİŞTİRİCİ -->
@@ -288,6 +316,10 @@
         // Sayfa yüklenirken kayıtlı temayı uygula (dark mode flash'ını önler)
         applyTheme(currentTheme);
 
+        // Mobilde menü yatay kaydırılabilir; aktif sayfanın linki ekran dışında kalmasın
+        const activeNavLink = document.querySelector('.nav-links a.active');
+        if (activeNavLink && activeNavLink.scrollIntoView) activeNavLink.scrollIntoView({ inline: 'center', block: 'nearest' });
+
         /* ================= DİL DEĞİŞTİRME: artık URL bazlı ================= */
         // Eski sürüm sadece innerText değiştiriyordu; Google bunu asla göremiyordu.
         // Artık dil, URL'in bir parçası (/tr/... veya /en/...) ve sunucu
@@ -301,25 +333,31 @@
         }
 
         /* ================= SAYAÇ MOTORU ================= */
-        let priceCountdown = parseInt(localStorage.getItem('app_price_timer')) || 60;
-        let chartCountdown = parseInt(localStorage.getItem('app_chart_timer')) || 120;
-        function updateTimersDisplay(){
-            document.getElementById('priceTimer').innerText = priceCountdown + 's';
-            const minutes = Math.floor(chartCountdown / 60);
-            const seconds = chartCountdown % 60;
-            const formattedMin = minutes < 10 ? '0' + minutes : minutes;
-            const formattedSec = seconds < 10 ? '0' + seconds : seconds;
-            document.getElementById('chartTimer').innerText = formattedMin + ':' + formattedSec;
+        // Yenileme aralığı (saniye). app.py'deki PRICE_CACHE_SECONDS ile aynı olmalı.
+        const PRICE_REFRESH_SECONDS = 300;
+        const CHART_REFRESH_SECONDS = 300;
+        let priceCountdown = parseInt(localStorage.getItem('app_price_timer')) || PRICE_REFRESH_SECONDS;
+        let chartCountdown = parseInt(localStorage.getItem('app_chart_timer')) || CHART_REFRESH_SECONDS;
+        // Eski sürümden kalan geçersiz değerleri (örn. 300'den büyük) güvenli aralığa çek
+        if (priceCountdown > PRICE_REFRESH_SECONDS) priceCountdown = PRICE_REFRESH_SECONDS;
+        if (chartCountdown > CHART_REFRESH_SECONDS) chartCountdown = CHART_REFRESH_SECONDS;
+        function formatMMSS(total) {
+            const m = Math.floor(total / 60), s = total % 60;
+            return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+        }
+        function updateTimersDisplay() {
+            document.getElementById('priceTimer').innerText = formatMMSS(priceCountdown);
+            document.getElementById('chartTimer').innerText = formatMMSS(chartCountdown);
         }
         setInterval(function() {
             priceCountdown--;
             chartCountdown--;
             if (priceCountdown <= 0) {
-                priceCountdown = 60;
+                priceCountdown = PRICE_REFRESH_SECONDS;
                 if (typeof refreshLivePrices === "function") refreshLivePrices();
             }
             if (chartCountdown <= 0) {
-                chartCountdown = 120;
+                chartCountdown = CHART_REFRESH_SECONDS;
                 if (typeof updateChart === "function" && typeof currentCoinId !== 'undefined') updateChart(currentCoinId, currentTimeframe);
             }
             localStorage.setItem('app_price_timer', priceCountdown);

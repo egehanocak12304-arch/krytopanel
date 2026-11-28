@@ -128,6 +128,25 @@
         background: var(--primary-blue);
         color: #ffffff;
     }
+
+    /* MOBİL */
+    @media (max-width: 640px) {
+        .markets-title h1 { font-size: 1.3rem; }
+        .table-controls, .search-box-wrapper { width: 100%; min-width: 0; }
+        .markets-table th, .markets-table td { padding: 10px 6px; font-size: 0.75rem; }
+        .markets-table th i { display: none; }
+        .change-badge { padding: 3px 6px; font-size: 0.75rem; }
+        /* Dar ekranda sıra (#) ve İşlem sütunları gizlenir; coin adı zaten grafiğe link veriyor */
+        .markets-table th:nth-child(1), .markets-table td:nth-child(1),
+        .markets-table th:nth-child(6), .markets-table td:nth-child(6) { display: none; }
+        .coin-cell { gap: 8px; }
+        .coin-cell img { width: 24px; height: 24px; }
+    }
+    /* 380px ve altı (küçük telefonlar): logo gizlenir, kenar boşlukları kısılır; TRY sütunu korunur */
+    @media (max-width: 380px) {
+        .coin-cell img { display: none; }
+        .markets-table th, .markets-table td { padding: 10px 4px; }
+    }
 </style>
 {% endblock %}
 

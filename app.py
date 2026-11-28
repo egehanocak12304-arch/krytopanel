@@ -326,6 +326,11 @@ TRANSLATIONS = {
 }
 
 price_cache = {}
+# Fiyat verisi 5 dakika cache'lenir (önceden 60 sn). Ana sayfanın otomatik yenileme
+# sayacı (base.html) da aynı süreye ayarlı; ikisi birlikte değiştirilmelidir.
+# Amaç: CoinGecko Demo planının aylık 10.000 kredisini ziyaretçi başına ~3 kat
+# daha az harcamak.
+PRICE_CACHE_SECONDS = 300
 chart_cache = {}
 global_cache = {}
 news_cache = {}
@@ -434,7 +439,7 @@ def get_volume_status(total_volume, total_market_cap, lang='tr'):
 
 def get_crypto_data():
     now = datetime.now()
-    if 'data' in price_cache and (now - price_cache['time']) < timedelta(seconds=60):
+    if 'data' in price_cache and (now - price_cache['time']) < timedelta(seconds=PRICE_CACHE_SECONDS):
         return price_cache['data']
 
     ids = ','.join(SUPPORTED_COINS.keys())
@@ -777,16 +782,27 @@ def contact(lang):
     return render_template('contact.html', active_page='contact', lang=lang, t=TRANSLATIONS[lang])
 
 
+# Sadece arayüzün gerçekten kullandığı zaman aralıkları kabul edilir. Önceden
+# "days" değeri doğrulanmıyordu: her farklı değer (?days=2, ?days=3 ...) ayrı bir
+# cache anahtarı olup CoinGecko'ya yeni istek attırıyor, biri döngüyle çağırsa
+# aylık 10.000 kredi dakikalar içinde tükenebiliyordu.
+# Değer = cache süresi (saniye). 7 ve 30 günlük grafik günlük veri noktası
+# kullandığı için dakikalar içinde anlamlı değişmez, uzun cache'lenir.
+CHART_CACHE_SECONDS = {'1': 300, '7': 900, '30': 900}
+
+
 @app.route('/api/chart/<coin_id>')
 def get_chart_data(coin_id):
     if coin_id not in SUPPORTED_COINS:
         return jsonify({'error': 'Geçersiz coin'}), 400
     days = request.args.get('days', '7')
+    if days not in CHART_CACHE_SECONDS:
+        return jsonify({'error': 'Geçersiz süre'}), 400
     cache_key = f"{coin_id}_{days}"
 
     if cache_key in chart_cache:
         data, cached_time = chart_cache[cache_key]
-        if (datetime.now() - cached_time) < timedelta(seconds=120):
+        if (datetime.now() - cached_time) < timedelta(seconds=CHART_CACHE_SECONDS[days]):
             return jsonify(data)
     try:
         interval = 'hourly' if days == '1' else 'daily'
