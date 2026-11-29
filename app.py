@@ -54,8 +54,11 @@ HTTP_HEADERS = {
 # kod otomatik olarak devreye girer - başka hiçbir değişiklik gerekmez.
 # Anahtar eklenmemişse anonim (paylaşılan kota ile) çalışmaya devam eder.
 COINGECKO_API_KEY = os.environ.get('COINGECKO_API_KEY', '')
+# ÖNEMLİ: API anahtarı SADECE CoinGecko isteklerine gönderilir. Önceden anahtar genel
+# HTTP_HEADERS'a ekleniyordu ve Alternative.me'ye giden isteğe de sızıyordu.
+COINGECKO_HEADERS = dict(HTTP_HEADERS)
 if COINGECKO_API_KEY:
-    HTTP_HEADERS['x-cg-demo-api-key'] = COINGECKO_API_KEY
+    COINGECKO_HEADERS['x-cg-demo-api-key'] = COINGECKO_API_KEY
 
 SUPPORTED_LANGS = ['tr', 'en']
 DEFAULT_LANG = 'tr'
@@ -333,15 +336,58 @@ price_cache = {}
 PRICE_CACHE_SECONDS = 300
 chart_cache = {}
 global_cache = {}
+# Küresel veri (toplam piyasa değeri, hacim, dominans) çok yavaş değişir; 15 dakika cache'lenir.
+GLOBAL_CACHE_SECONDS = 900
 news_cache = {}
+
+
+# --- Harici servis hata/kota geri çekilmesi (backoff) -----------------------
+# CoinGecko hata verirse (kota bitti, 429, engel, ağ sorunu) her sayfa açılışında
+# yeniden denemek siteyi yavaşlatır ve limiti zorlar. Bunun yerine art arda her
+# hatada bekleme süresi 60 -> 120 -> 240 ... en fazla 600 sn'ye uzar; bu sürede
+# istek ATILMAZ ve son başarılı (eski ama gerçek) veri gösterilir.
+BACKOFF_BASE_SECONDS = 60
+BACKOFF_MAX_SECONDS = 600
+_upstream_state = {}  # servis adı -> {'failures': n, 'until': datetime}
+
+
+def _upstream_blocked(name):
+    state = _upstream_state.get(name)
+    return bool(state) and datetime.now() < state['until']
+
+
+def _upstream_failed(name):
+    state = _upstream_state.setdefault(name, {'failures': 0, 'until': datetime.min})
+    state['failures'] += 1
+    wait = min(BACKOFF_BASE_SECONDS * 2 ** (state['failures'] - 1), BACKOFF_MAX_SECONDS)
+    state['until'] = datetime.now() + timedelta(seconds=wait)
+    print(f"[backoff] {name}: art arda {state['failures']}. hata, {wait} sn boyunca istek atılmayacak")
+
+
+def _upstream_ok(name):
+    _upstream_state.pop(name, None)
+
+
+def _global_fallback():
+    if 'data' in global_cache:
+        return global_cache['data']
+    return {'total_market_cap': 2274524321232, 'total_volume': 65590625138, 'btc_dominance': 0.0, 'eth_dominance': 0.0}
+
+
+def _crypto_fallback():
+    if 'data' in price_cache:
+        return price_cache['data']
+    return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
 
 
 def get_global_data():
     now = datetime.now()
-    if 'data' in global_cache and (now - global_cache['time']) < timedelta(minutes=5):
+    if 'data' in global_cache and (now - global_cache['time']) < timedelta(seconds=GLOBAL_CACHE_SECONDS):
         return global_cache['data']
+    if _upstream_blocked('coingecko'):
+        return _global_fallback()
     try:
-        res = requests.get('https://api.coingecko.com/api/v3/global', headers=HTTP_HEADERS, timeout=10).json()
+        res = requests.get('https://api.coingecko.com/api/v3/global', headers=COINGECKO_HEADERS, timeout=10).json()
         if 'data' not in res:
             # CoinGecko genelde rate-limit/hata durumunda {"status": {...}}
             # gibi farklı bir yapı döndürür - bunu doğrudan loglayınca
@@ -357,12 +403,14 @@ def get_global_data():
         }
         global_cache['data'] = data
         global_cache['time'] = now
+        _upstream_ok('coingecko')
         return data
     except Exception as e:
         # NOT: hatayı loglara yazdırıyoruz - Render/hosting panelindeki
         # "Logs" sekmesinde görünür, ileride benzer bir sorun çıkarsa
         # sebebini tahmin etmek yerine doğrudan görebilirsiniz.
         print(f"[get_global_data] API hatası: {e}")
+        _upstream_failed('coingecko')
         # ÖNCE: daha önce başarıyla çekilmiş (biraz eski ama GERÇEK) veri
         # varsa onu göster - kota/rate-limit geçici bir sorunsa kullanıcı
         # hâlâ gerçeğe yakın bir sayı görür, sabit/yanlış bir sayı değil.
@@ -392,6 +440,8 @@ def get_fear_greed(lang='tr'):
     now = datetime.now()
     if 'data' in fear_greed_cache and (now - fear_greed_cache['time']) < timedelta(hours=1):
         value, classification = fear_greed_cache['data']
+    elif _upstream_blocked('alternative'):
+        value, classification = fear_greed_cache.get('data', (50, 'Neutral'))
     else:
         try:
             res = requests.get('https://api.alternative.me/fng/?limit=1', headers=HTTP_HEADERS, timeout=10).json()
@@ -400,7 +450,10 @@ def get_fear_greed(lang='tr'):
             classification = entry['value_classification']
             fear_greed_cache['data'] = (value, classification)
             fear_greed_cache['time'] = now
-        except Exception:
+            _upstream_ok('alternative')
+        except Exception as e:
+            print(f"[get_fear_greed] API hatası: {e}")
+            _upstream_failed('alternative')
             if 'data' in fear_greed_cache:
                 value, classification = fear_greed_cache['data']
             else:
@@ -441,11 +494,13 @@ def get_crypto_data():
     now = datetime.now()
     if 'data' in price_cache and (now - price_cache['time']) < timedelta(seconds=PRICE_CACHE_SECONDS):
         return price_cache['data']
+    if _upstream_blocked('coingecko'):
+        return _crypto_fallback()
 
     ids = ','.join(SUPPORTED_COINS.keys())
     url = f"https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies=usd,try&include_24hr_change=true"
     try:
-        res = requests.get(url, headers=HTTP_HEADERS, timeout=10).json()
+        res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
         if not isinstance(res, dict) or not any(coin_id in res for coin_id in SUPPORTED_COINS.keys()):
             print(f"[get_crypto_data] Beklenmeyen CoinGecko yanıtı: {res}")
             raise ValueError("CoinGecko yanıtı beklenen coin verilerini içermiyor")
@@ -464,9 +519,11 @@ def get_crypto_data():
 
         price_cache['data'] = cleaned_data
         price_cache['time'] = now
+        _upstream_ok('coingecko')
         return cleaned_data
     except Exception as e:
         print(f"[get_crypto_data] API hatası: {e}")
+        _upstream_failed('coingecko')
         if 'data' in price_cache:
             return price_cache['data']
         return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
@@ -519,12 +576,61 @@ def translate_to_tr(text):
         return text
 
 
+# ---------------------------------------------------------------------------
+# HABERLER: arka planda yenileme (stale-while-revalidate)
+# Önceden cache bitince o anki ziyaretçi 13 kaynağın çekilmesini + çeviriyi
+# BEKLİYORDU (onlarca saniye sürebilir; Gunicorn 30 sn'yi aşan isteği öldürür ve tek
+# işçiyle çalışırken diğer tüm ziyaretçiler de bekler). Artık ziyaretçiye hep hazır
+# (cache'teki) haber verilir, yenileme ayrı bir thread'de arka planda yapılır.
+# ---------------------------------------------------------------------------
+NEWS_CACHE_SECONDS = 900              # haberler 15 dk taze sayılır
+NEWS_RETRY_SECONDS = 120              # boş/başarısız yenilemeden sonra en erken yeniden deneme
+NEWS_COLD_START_WAIT_SECONDS = 10     # cache hiç yokken ziyaretçinin en fazla bekleyeceği süre
+FEED_CONNECT_TIMEOUT = 5              # tek bir haber sitesine bağlanma süresi (sn)
+FEED_READ_TIMEOUT = 10                # tek bir haber sitesinden okuma süresi (sn)
+NEWS_FETCH_STAGE_TIMEOUT = 20         # 13 kaynağın toplam bekleme üst sınırı (sn)
+NEWS_TRANSLATE_STAGE_TIMEOUT = 90     # tüm çevirilerin toplam bekleme üst sınırı (sn)
+FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5'
+
+NEWS_SOURCES = [
+    {"name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
+    {"name": "CoinTelegraph", "url": "https://cointelegraph.com/rss", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
+    {"name": "Decrypt", "url": "https://decrypt.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
+    {"name": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1516245834210-c4c142787335?w=800&q=80"},
+    {"name": "Blockworks", "url": "https://blockworks.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
+    {"name": "CryptoSlate", "url": "https://cryptoslate.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"},
+    {"name": "The Block", "url": "https://www.theblock.co/rss.xml", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681057-408e52192e55?w=800&q=80"},
+    {"name": "NewsBTC", "url": "https://www.newsbtc.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1621416894569-0f39ed31d247?w=800&q=80"},
+    {"name": "UzmanCoin", "url": "https://uzmancoin.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
+    {"name": "CoinTurk", "url": "https://coin-turk.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
+    {"name": "CoinKolik", "url": "https://www.coinkolik.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
+    {"name": "KoinBülteni", "url": "https://koinbulteni.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
+    {"name": "KoinMedya", "url": "https://koinmedya.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"}
+]
+
+_news_lock = threading.Lock()
+_news_refreshing = False
+_news_ready = threading.Event()
+
+
 def _fetch_single_source(source):
-    """Tek bir RSS kaynağını çeker - ThreadPoolExecutor ile paralel çalıştırılmak üzere tasarlandı."""
+    """
+    Tek bir RSS kaynağını çeker. requests ile zaman aşımı uygulanır: yanıt vermeyen
+    bir site artık sonsuza dek takılıp thread sızdıramaz (feedparser.parse(url)
+    zaman aşımı kullanmıyordu).
+    """
     try:
-        feed = feedparser.parse(source['url'])
+        resp = requests.get(source['url'], headers={**HTTP_HEADERS, 'Accept': FEED_ACCEPT},
+                            timeout=(FEED_CONNECT_TIMEOUT, FEED_READ_TIMEOUT))
+        if resp.status_code >= 400:
+            # Sunucu ulaşılabilir ama bu User-Agent'ı reddediyor olabilir (403/406):
+            # eski yöntemle (feedparser'ın kendi User-Agent'ı) bir kez daha dene.
+            feed = feedparser.parse(source['url'])
+        else:
+            feed = feedparser.parse(resp.content)
         return source, feed.entries[:8]
-    except Exception:
+    except Exception as e:
+        print(f"[news] {source['name']}: çekilemedi ({e})")
         return source, []
 
 
@@ -582,68 +688,104 @@ def _translate_item_in_place(item):
     return item
 
 
+def _build_news_data():
+    """Tüm haber kaynaklarını çeker, işler ve (gerekirse) çevirir. Arka plan thread'inde çalışır."""
+    started = time.time()
+
+    # 1. AŞAMA: kaynakları aynı anda çek. 'with' KULLANILMAZ: with bloğu takılan thread'leri
+    # beklerdi. Üst süre dolunca yanıt vermeyen kaynaklar atlanır.
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=13)
+    futures = [executor.submit(_fetch_single_source, s) for s in NEWS_SOURCES]
+    done, not_done = concurrent.futures.wait(futures, timeout=NEWS_FETCH_STAGE_TIMEOUT)
+    executor.shutdown(wait=False, cancel_futures=True)
+    if not_done:
+        print(f"[news] {len(not_done)} kaynak zaman aşımına uğradı, atlandı")
+    fetch_results = []
+    for f in done:
+        try:
+            fetch_results.append(f.result())
+        except Exception:
+            pass
+    order = {s['name']: i for i, s in enumerate(NEWS_SOURCES)}
+    fetch_results.sort(key=lambda r: order.get(r[0]['name'], 0))
+
+    # 2. AŞAMA: resim/kategori/duygu analizi (hızlı, sıralı yapılır, kaynak sırası korunur)
+    raw_news = []
+    for source, entries in fetch_results:
+        for entry in entries:
+            try:
+                raw_news.append(_build_news_item_raw(source, entry))
+            except Exception:
+                continue
+
+    # 3. AŞAMA: çeviri - Google Translate'e aşırı yüklenmemek için düşük eşzamanlılık (4)
+    to_translate = [it for it in raw_news if it.get('needs_translation')]
+    if to_translate:
+        executor = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+        futures = [executor.submit(_translate_item_in_place, it) for it in to_translate]
+        concurrent.futures.wait(futures, timeout=NEWS_TRANSLATE_STAGE_TIMEOUT)
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    empty = [s['name'] for s, entries in fetch_results if not entries]
+    print(f"[news] yenilendi: {len(raw_news)} haber, {time.time() - started:.1f} sn"
+          + (f" | haber gelmeyen kaynaklar: {', '.join(empty)}" if empty else ""))
+    return raw_news
+
+
+def _refresh_news():
+    global _news_refreshing
+    try:
+        raw = _build_news_data()
+        if raw:
+            news_cache['raw'] = raw
+            news_cache['time'] = datetime.now()
+        else:
+            print("[news] yenileme boş döndü, mevcut (eski) haberler korunuyor")
+    except Exception as e:
+        print(f"[news] yenileme hatası: {e}")
+    finally:
+        _news_refreshing = False
+        _news_ready.set()
+
+
+def _ensure_news_fresh():
+    """Cache bayatsa arka planda yenilemeyi başlatır; çağıranı ASLA beklemez."""
+    global _news_refreshing
+    now = datetime.now()
+    if 'raw' in news_cache and (now - news_cache['time']) < timedelta(seconds=NEWS_CACHE_SECONDS):
+        return
+    with _news_lock:
+        if _news_refreshing:
+            return
+        last_attempt = news_cache.get('attempt')
+        if last_attempt and (now - last_attempt) < timedelta(seconds=NEWS_RETRY_SECONDS):
+            return
+        news_cache['attempt'] = now
+        _news_refreshing = True
+    threading.Thread(target=_refresh_news, daemon=True).start()
+
+
+def start_news_warmup():
+    """
+    Sunucu açılır açılmaz haberleri arka planda hazırlar (ilk ziyaretçi beklemesin).
+    Sadece Render/yayın ortamında çalışır; kendi bilgisayarınızda ilk istekte başlar.
+    """
+    if os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('KEEP_ALIVE_URL') \
+            or os.environ.get('NEWS_WARMUP', '').lower() == 'true':
+        _ensure_news_fresh()
+
+
 def get_latest_news(lang='tr'):
     """
-    Haberleri belirtilen dilde döndürür. Ham veri her iki dilde de
-    tutuluyor (title_tr/title_en gibi), bu fonksiyon sadece istenen
-    dile göre doğru alanı seçip döndürüyor. Böylece Googlebot,
-    /en/news adresinde gerçekten İngilizce, /tr/news adresinde
-    gerçekten Türkçe render edilmiş HTML görür.
-
-    PERFORMANS NOTU: RSS çekme ve çeviri işlemleri (ağ I/O'ya dayalı
-    olduğu için) ThreadPoolExecutor ile PARALEL çalıştırılıyor. Eskiden
-    13 kaynak + ~80 çeviri isteği sırayla (biri bitmeden diğeri
-    başlamadan) yapılıyordu - bu da cache boşken ilk sayfa yüklemesini
-    ciddi şekilde yavaşlatıyordu. Artık hepsi aynı anda başlatılıyor.
+    Haberleri belirtilen dilde döndürür. Ham veri her iki dilde de tutuluyor
+    (title_tr/title_en gibi); bu fonksiyon sadece istenen dile göre doğru alanı seçer.
+    Cache bayatsa ESKİ haberi hemen döndürür, yenileme arka planda yapılır.
     """
-    now = datetime.now()
-    if 'raw' in news_cache and (now - news_cache['time']) < timedelta(minutes=15):
-        raw_news = news_cache['raw']
-    else:
-        rss_sources = [
-            {"name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
-            {"name": "CoinTelegraph", "url": "https://cointelegraph.com/rss", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
-            {"name": "Decrypt", "url": "https://decrypt.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
-            {"name": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1516245834210-c4c142787335?w=800&q=80"},
-            {"name": "Blockworks", "url": "https://blockworks.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
-            {"name": "CryptoSlate", "url": "https://cryptoslate.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"},
-            {"name": "The Block", "url": "https://www.theblock.co/rss.xml", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681057-408e52192e55?w=800&q=80"},
-            {"name": "NewsBTC", "url": "https://www.newsbtc.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1621416894569-0f39ed31d247?w=800&q=80"},
-            {"name": "UzmanCoin", "url": "https://uzmancoin.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
-            {"name": "CoinTurk", "url": "https://coin-turk.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
-            {"name": "CoinKolik", "url": "https://www.coinkolik.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
-            {"name": "KoinBülteni", "url": "https://koinbulteni.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
-            {"name": "KoinMedya", "url": "https://koinmedya.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"}
-        ]
-
-        raw_news = []
-
-        # 1. AŞAMA: 13 RSS kaynağını AYNI ANDA çek (sırayla değil) - farklı
-        # sunuculara gittiği için yüksek eşzamanlılık güvenli.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=13) as executor:
-            fetch_results = list(executor.map(_fetch_single_source, rss_sources))
-
-        # 2. AŞAMA: Resim/kategori/duygu analizi gibi ÇEVİRİ İÇERMEYEN
-        # işlemleri tam paralel yap (bunlar dış API'ye gitmiyor, hızlı).
-        entry_tasks = [(source, entry) for source, entries in fetch_results for entry in entries]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
-            futures = [executor.submit(_build_news_item_raw, source, entry) for source, entry in entry_tasks]
-            for future in concurrent.futures.as_completed(futures):
-                try:
-                    raw_news.append(future.result())
-                except Exception:
-                    continue
-
-        # 3. AŞAMA: Çeviri gereken haberleri DÜŞÜK eşzamanlılıkla çevir.
-        # NOT: Bu kasıtlı olarak sınırlı (max_workers=4) - Google Translate'in
-        # resmi olmayan/ücretsiz servisi aynı anda çok fazla istek gelirse
-        # kötüye kullanım engeli devreye sokup hata sayfası döndürebiliyor,
-        # bu da haber başlığı yerine bozuk bir metin görünmesine yol açıyordu.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-            list(executor.map(_translate_item_in_place, raw_news))
-
-        news_cache['raw'] = raw_news
-        news_cache['time'] = now
+    _ensure_news_fresh()
+    if 'raw' not in news_cache:
+        # Hiç haber yok (sunucu yeni açıldı): en fazla birkaç saniye bekle, sonra boş dön
+        _news_ready.wait(timeout=NEWS_COLD_START_WAIT_SECONDS)
+    raw_news = news_cache.get('raw', [])
 
     localized = []
     for item in raw_news:
@@ -804,10 +946,19 @@ def get_chart_data(coin_id):
         data, cached_time = chart_cache[cache_key]
         if (datetime.now() - cached_time) < timedelta(seconds=CHART_CACHE_SECONDS[days]):
             return jsonify(data)
+    if _upstream_blocked('coingecko'):
+        if cache_key in chart_cache:
+            return jsonify(chart_cache[cache_key][0])
+        return jsonify({'labels': [], 'prices': []})
     try:
         interval = 'hourly' if days == '1' else 'daily'
         url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart?vs_currency=usd&days={days}&interval={interval}"
-        res = requests.get(url, headers=HTTP_HEADERS, timeout=10).json()
+        res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
+        # Hata/limit JSON'u ({"status": {...}}) 'prices' içermez. Önceden bu durumda
+        # BOŞ grafik cache'e yazılıyor (iyi veriyi de siliyor) ve 5-15 dk boş kalıyordu.
+        if not isinstance(res, dict) or not res.get('prices'):
+            print(f"[get_chart_data] Beklenmeyen CoinGecko yanıtı ({coin_id}, {days}): {res}")
+            raise ValueError("CoinGecko yanıtında 'prices' yok")
 
         labels, prices = [], []
         for item in res.get('prices', []):
@@ -818,8 +969,11 @@ def get_chart_data(coin_id):
 
         chart_data = {'labels': labels, 'prices': prices}
         chart_cache[cache_key] = (chart_data, datetime.now())
+        _upstream_ok('coingecko')
         return jsonify(chart_data)
-    except Exception:
+    except Exception as e:
+        print(f"[get_chart_data] API hatası: {e}")
+        _upstream_failed('coingecko')
         if cache_key in chart_cache:
             return jsonify(chart_cache[cache_key][0])
         return jsonify({'labels': [], 'prices': []})
@@ -971,6 +1125,7 @@ def start_keep_alive():
 
 
 start_keep_alive()
+start_news_warmup()
 
 
 if __name__ == '__main__':
