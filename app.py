@@ -3,6 +3,7 @@ import requests
 import feedparser
 import os
 import time
+from collections import OrderedDict
 import threading
 import concurrent.futures
 from datetime import datetime, timedelta, timezone
@@ -204,6 +205,10 @@ TRANSLATIONS = {
         'risk_page_description': 'KryptoPanel verilerinin yatırım tavsiyesi olmadığını, kripto para yatırımının risklerini ve sorumluluk reddini öğrenin.',
         'contact_page_title': 'İletişim - KryptoPanel',
         'contact_page_description': 'Sorularınız, geri bildirimleriniz veya düzeltme talepleriniz için KryptoPanel ile nasıl iletişime geçebileceğinizi öğrenin.',
+        'price_updated_label': 'Fiyatlar son güncelleme:',
+        'price_stale_warning': 'Fiyat kaynağına ulaşılamıyor, gösterilen fiyatlar eski olabilir.',
+        'price_unavailable': 'Fiyat verisi şu an alınamıyor.',
+        'minutes_ago': 'dk önce',
     },
     'en': {
         'menu_dashboard': 'Dashboard',
@@ -325,6 +330,10 @@ TRANSLATIONS = {
         'risk_page_description': 'Learn that KryptoPanel data is not investment advice, the risks of cryptocurrency investing, and our liability disclaimer.',
         'contact_page_title': 'Contact - KryptoPanel',
         'contact_page_description': 'Learn how to reach KryptoPanel for questions, feedback, or correction requests.',
+        'price_updated_label': 'Prices last updated:',
+        'price_stale_warning': 'Price source unavailable, displayed prices may be outdated.',
+        'price_unavailable': 'Price data is currently unavailable.',
+        'minutes_ago': 'min ago',
     }
 }
 
@@ -334,6 +343,8 @@ price_cache = {}
 # Amaç: CoinGecko Demo planının aylık 10.000 kredisini ziyaretçi başına ~3 kat
 # daha az harcamak.
 PRICE_CACHE_SECONDS = 300
+# Bu süreden eski fiyat 'güncellenemiyor' uyarısıyla gösterilir (en az bir yenileme kaçmış demektir)
+PRICE_STALE_SECONDS = 2 * PRICE_CACHE_SECONDS + 60
 chart_cache = {}
 global_cache = {}
 # Küresel veri (toplam piyasa değeri, hacim, dominans) çok yavaş değişir; 15 dakika cache'lenir.
@@ -519,6 +530,7 @@ def get_crypto_data():
 
         price_cache['data'] = cleaned_data
         price_cache['time'] = now
+        price_cache['ts'] = time.time()
         _upstream_ok('coingecko')
         return cleaned_data
     except Exception as e:
@@ -561,19 +573,66 @@ def _looks_like_translation_failure(translated):
     return any(marker in lowered for marker in error_markers)
 
 
+# --- ÇEVİRİ: önbellek + hata türüne duyarlı geri çekilme + zaman aşımı --------------
+# deep_translator, Google'ın resmi API'sini DEĞİL translate.google.com/m (mobil web
+# sayfası) adresini kullanır: belgelenmiş kota/garanti yoktur, Google istediği zaman
+# yavaşlatabilir ya da engelleyebilir (429). Kütüphane ayrıca istek atarken ZAMAN AŞIMI
+# kullanmaz, Google cevap vermezse sonsuza dek bekleyebilir.
+TRANSLATION_CACHE_MAX = 3000
+TRANSLATE_TIMEOUT_SECONDS = 8
+_translation_cache = OrderedDict()   # orijinal metin -> Türkçe çeviri
+
+try:
+    import deep_translator.google as _dt_google
+
+    class _RequestsWithTimeout:
+        """deep_translator'ın requests.get çağrılarına varsayılan zaman aşımı ekler."""
+        def __getattr__(self, name):
+            return getattr(requests, name)
+
+        def get(self, *args, **kwargs):
+            kwargs.setdefault('timeout', TRANSLATE_TIMEOUT_SECONDS)
+            return requests.get(*args, **kwargs)
+
+    _dt_google.requests = _RequestsWithTimeout()
+except Exception as _e:  # kütüphane yapısı değişirse site yine çalışır, sadece zaman aşımı eklenmez
+    print(f"[translate] zaman aşımı yaması uygulanamadı: {_e}")
+
+
+def _is_service_failure(exc):
+    """Servis taraflı sorun (limit/ağ/sunucu) mu? Metne özel hatalar (örn. çeviri bulunamadı) geri çekilme tetiklemez."""
+    return isinstance(exc, requests.exceptions.RequestException) or \
+        type(exc).__name__ in ('TooManyRequests', 'RequestError', 'ServerException')
+
+
 def translate_to_tr(text):
     if not text or text.strip() == "":
         return ""
+    # Aynı metin daha önce çevrildiyse Google'a tekrar sorma (haberler yenilemeler arasında
+    # çoğunlukla aynı kalır; bu, çeviri isteklerini büyük ölçüde azaltır)
+    cached = _translation_cache.get(text)
+    if cached is not None:
+        return cached
+    if _upstream_blocked('translate'):
+        return text
     try:
         translated = GoogleTranslator(source='auto', target='tr').translate(text)
-        if not translated or _looks_like_translation_failure(translated):
-            # Çeviri servisi bozuk/hata sayfası döndürmüş - orijinal
-            # metne (İngilizce) geri dön, kırık metin göstermektense
-            # çevrilmemiş başlık göstermek daha iyi bir kullanıcı deneyimi.
-            return text
-        return translated
-    except Exception:
+    except Exception as e:
+        if _is_service_failure(e):
+            print(f"[translate] servis hatası: {type(e).__name__}")
+            _upstream_failed('translate')
         return text
+    if not translated:
+        return text  # bu metne özel sonuç yok; servis sorunu değil
+    if _looks_like_translation_failure(translated):
+        # Google hata sayfası döndürmüş: bozuk metin gösterme, orijinal metne dön
+        _upstream_failed('translate')
+        return text
+    _upstream_ok('translate')
+    _translation_cache[text] = translated
+    while len(_translation_cache) > TRANSLATION_CACHE_MAX:
+        _translation_cache.popitem(last=False)
+    return translated
 
 
 # ---------------------------------------------------------------------------
@@ -800,6 +859,25 @@ def get_latest_news(lang='tr'):
             "image": item['image'],
         })
     return localized
+
+
+@app.context_processor
+def inject_price_status():
+    """
+    Fiyat verisinin ne kadar taze olduğunu şablonlara verir (_price_status.html). CoinGecko
+    kota/hata yüzünden fiyatlar donarsa kullanıcı bunu görsün: aksi halde eski fiyatlar
+    "canlı" gibi görünürdü. Saat, Türkçe sayfada Türkiye saatiyle, İngilizce sayfada UTC.
+    """
+    ts = price_cache.get('ts')
+    lang = (request.view_args or {}).get('lang', 'tr')
+    if not ts:
+        return {'price_status': {'known': False, 'stale': True, 'time': '', 'age_minutes': 0}}
+    age = max(0, time.time() - ts)
+    if lang == 'en':
+        stamp = datetime.fromtimestamp(ts, timezone.utc).strftime('%H:%M') + ' UTC'
+    else:
+        stamp = datetime.fromtimestamp(ts, TURKEY_TZ).strftime('%H:%M')
+    return {'price_status': {'known': True, 'stale': age > PRICE_STALE_SECONDS, 'time': stamp, 'age_minutes': int(age // 60)}}
 
 
 @app.route('/')

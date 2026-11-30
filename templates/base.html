@@ -186,6 +186,12 @@
         .footer-credit a { color: var(--text-muted); font-weight: 600; text-decoration: underline; transition: color 0.2s; }
         .footer-credit a:hover { color: var(--primary-blue); }
     
+        /* Fiyat tazelik etiketi (_price_status.html) */
+        .price-status { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 0.78rem; color: var(--text-muted); }
+        .price-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-up); flex-shrink: 0; }
+        .price-status.warn { display: block; color: #b45309; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 8px 12px; line-height: 1.5; }
+        [data-theme="dark"] .price-status.warn { color: #fbbf24; }
+
         /* ===== MOBİL UYUMLULUK ===== */
         /* Üst menü masaüstünde ~1060px yer istiyor; bu genişliğin altında iki satıra bölünür:
            1. satır: logo + sağ kontroller, 2. satır: yatay kaydırılabilir menü linkleri */

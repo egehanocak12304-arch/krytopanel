@@ -1,0 +1,8 @@
+{# Fiyat verisinin tazeliği: base.html'deki .price-status stilleri ve app.py'deki inject_price_status kullanır #}
+{% if price_status.known and not price_status.stale %}
+<div class="price-status"><span class="dot"></span>{{ t.price_updated_label }} {{ price_status.time }}</div>
+{% elif price_status.known %}
+<div class="price-status warn">⚠ {{ t.price_stale_warning }} ({{ t.price_updated_label }} {{ price_status.time }}, {{ price_status.age_minutes }} {{ t.minutes_ago }})</div>
+{% else %}
+<div class="price-status warn">⚠ {{ t.price_unavailable }}</div>
+{% endif %}
