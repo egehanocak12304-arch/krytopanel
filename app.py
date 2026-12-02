@@ -1,16 +1,21 @@
 from flask import Flask, render_template, jsonify, request, redirect, Response
+from flask_compress import Compress
 import requests
-import feedparser
 import os
 import time
-from collections import OrderedDict
 import threading
-import concurrent.futures
 from datetime import datetime, timedelta, timezone
-import re
-from deep_translator import GoogleTranslator
 
 app = Flask(__name__)
+
+# HIZ: HTML/JSON/CSS/SVG yanıtlarını Brotli/Gzip ile sıkıştırır (ana sayfa HTML'i ~72 KB -> ~12 KB).
+# Statik dosyalar (favicon vb.) tarayıcıda 7 gün önbelleğe alınır.
+app.config['COMPRESS_MIMETYPES'] = ['text/html', 'text/css', 'text/xml', 'text/plain', 'application/json',
+                                    'application/javascript', 'application/xml', 'image/svg+xml']
+app.config['COMPRESS_ALGORITHM'] = ['br', 'gzip']
+app.config['COMPRESS_MIN_SIZE'] = 500
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 7 * 24 * 3600
+Compress(app)
 
 
 @app.template_filter('format_price')
@@ -82,6 +87,12 @@ SUPPORTED_COINS = {
     'near': {'name': 'NEAR Protocol', 'symbol': 'NEAR', 'icon': 'https://assets.coingecko.com/coins/images/10365/large/near.png'}
 }
 
+# HIZ: CoinGecko ikonları 'large' (250px) yerine 'small' (64px) boyutunda yüklenir; 24-32px gösterim için
+# 2x ekranlarda bile yeterli ve çok daha hafif. 'small' adresi bulunamazsa şablonlardaki onerror
+# otomatik olarak eski 'large' adrese döner (bkz. index.html / markets.html).
+for _coin in SUPPORTED_COINS.values():
+    _coin['icon_small'] = _coin['icon'].replace('/large/', '/small/')
+
 # --- Arayüz metinleri: base.html'deki eski i18nData objesinden taşındı ---
 # Artık sunucu tarafında render ediliyor, JavaScript'e bağımlı değil.
 TRANSLATIONS = {
@@ -90,7 +101,6 @@ TRANSLATIONS = {
         'menu_markets': 'Piyasalar',
         'menu_dca': 'DCA Hesaplayıcı',
         'menu_converter': 'Dönüştürücü',
-        'menu_news': 'Haberler',
         'timer_prices': 'Fiyat:',
         'timer_chart': 'Grafik:',
         'global_market_cap': 'Küresel Piyasa Değeri',
@@ -114,7 +124,6 @@ TRANSLATIONS = {
         'opt_monthly': 'Aylık',
         'label_count': 'Yatırım Sayısı',
         'btn_add_trade': '+ Yeni Alım Satım Ekle',
-        'title_news': 'Son Dakika Kripto Haberleri',
         'title_how_to': 'Araçlar Nasıl Kullanılır?',
         'desc_how_to': 'KryptoPanel araçlarını kullanarak yatırım stratejilerinizi optimize edin.',
         'guide_converter_title': 'Dönüştürücü',
@@ -127,7 +136,7 @@ TRANSLATIONS = {
         'guide_portal_desc': 'Matematiksel stratejilerinizi oluşturun',
         'footer_rights': 'Tüm hakları saklıdır.',
         'meta_title': 'KryptoPanel - Kripto Hesaplama ve Analiz Portalı',
-        'meta_description': 'Canlı kripto para fiyatları, Bitcoin ve altcoin analizleri, piyasa radarı, DCA hesaplayıcısı ve anlık kripto haber terminali.',
+        'meta_description': 'Canlı kripto para fiyatları, piyasa radarı, DCA hesaplayıcısı ve kripto para dönüştürücü. Bitcoin ve altcoinleri tek ekranda takip edin.',
         'converter_page_title': 'Kripto Para Dönüştürücü - Anlık BTC, ETH, USD, TRY Kur Hesaplama | KryptoPanel',
         'converter_page_description': 'Bitcoin, Ethereum ve tüm altcoinleri USD, TRY ve birbirleri arasında anlık piyasa verileriyle dönüştürün. Ücretsiz kripto para hesaplayıcı.',
         'converter_heading': 'Kripto Para ve Fiat Dönüştürücü',
@@ -164,20 +173,6 @@ TRANSLATIONS = {
         'th_action': 'İşlem',
         'btn_chart': 'Grafik',
         'search_placeholder': 'Coin ara (Örn: BTC, Sol...)',
-        'news_page_title': 'Kripto Haberleri - Anlık Piyasa İstihbaratı ve Duygu Analizi | KryptoPanel',
-        'news_page_description': 'Global ve yerli kripto para medyasından anlık haber akışı. Bitcoin, Ethereum ve DeFi haberleri, yapay zeka destekli piyasa duygu analiziyle.',
-        'news_heading': 'Piyasa İstihbarat & Akış Terminali',
-        'news_subheading': 'Küresel ve yerli finans medyasından anlık haber akışı ve yapay zeka destekli piyasa duygu analizleri.',
-        'lbl_sources': 'Medya Kanalları',
-        'lbl_categories': 'Sektör Kategorileri',
-        'cat_all': 'Tümü',
-        'cat_regulations': 'Düzenleme',
-        'cat_general': 'Genel Kripto',
-        'news_search_ph': 'İstihbarat ara...',
-        'btn_read_source': 'Kaynağı İncele',
-        'tag_bull': '🚀 Boğa',
-        'tag_bear': '🔻 Ayı',
-        'tag_neutral': '⚖️ Nötr',
         'dashboard_heading': 'Canlı Kripto Piyasası Dashboard',
         'dashboard_subheading': 'Bitcoin, Ethereum ve tüm altcoinler için anlık fiyat, grafik ve piyasa özeti tek ekranda.',
         'title_radar': 'Piyasa Radarı',
@@ -215,7 +210,6 @@ TRANSLATIONS = {
         'menu_markets': 'Markets',
         'menu_dca': 'DCA Calculator',
         'menu_converter': 'Converter',
-        'menu_news': 'News',
         'timer_prices': 'Prices:',
         'timer_chart': 'Chart:',
         'global_market_cap': 'Global Market Cap',
@@ -239,7 +233,6 @@ TRANSLATIONS = {
         'opt_monthly': 'Monthly',
         'label_count': 'Number of Investments',
         'btn_add_trade': '+ Add New Purchase',
-        'title_news': 'Breaking Crypto News',
         'title_how_to': 'How to Use Tools?',
         'desc_how_to': 'Optimize your investment strategies using KryptoPanel tools.',
         'guide_converter_title': 'Converter',
@@ -252,7 +245,7 @@ TRANSLATIONS = {
         'guide_portal_desc': 'Build your mathematical strategies',
         'footer_rights': 'All rights reserved.',
         'meta_title': 'KryptoPanel - Live Crypto & Market Tracking Terminal',
-        'meta_description': 'Live cryptocurrency prices, Bitcoin and altcoin analysis, market radar, DCA calculator and real-time crypto news terminal.',
+        'meta_description': 'Live cryptocurrency prices, market radar, DCA calculator and crypto converter. Track Bitcoin and altcoins on a single screen.',
         'converter_page_title': 'Crypto Converter - Live BTC, ETH, USD, TRY Rate Calculator | KryptoPanel',
         'converter_page_description': 'Convert Bitcoin, Ethereum and all altcoins to USD, TRY and each other using real-time market data. Free crypto currency calculator.',
         'converter_heading': 'Crypto & Fiat Converter',
@@ -289,20 +282,6 @@ TRANSLATIONS = {
         'th_action': 'Action',
         'btn_chart': 'Chart',
         'search_placeholder': 'Search coin (e.g. BTC, Sol...)',
-        'news_page_title': 'Crypto News - Real-Time Market Intelligence & Sentiment Analysis | KryptoPanel',
-        'news_page_description': 'Real-time news feed from global and local crypto media. Bitcoin, Ethereum and DeFi news with AI-powered market sentiment analysis.',
-        'news_heading': 'Market Intelligence Terminal',
-        'news_subheading': 'Real-time news feeds from global & local financial media with AI market sentiment analysis.',
-        'lbl_sources': 'Media Channels',
-        'lbl_categories': 'Sectors',
-        'cat_all': 'All',
-        'cat_regulations': 'Regulations',
-        'cat_general': 'General Crypto',
-        'news_search_ph': 'Search intelligence...',
-        'btn_read_source': 'View Source',
-        'tag_bull': '🚀 Bullish',
-        'tag_bear': '🔻 Bearish',
-        'tag_neutral': '⚖️ Neutral',
         'dashboard_heading': 'Live Crypto Market Dashboard',
         'dashboard_subheading': 'Real-time prices, charts and market overview for Bitcoin, Ethereum and all altcoins in one screen.',
         'title_radar': 'Market Radar',
@@ -349,7 +328,6 @@ chart_cache = {}
 global_cache = {}
 # Küresel veri (toplam piyasa değeri, hacim, dominans) çok yavaş değişir; 15 dakika cache'lenir.
 GLOBAL_CACHE_SECONDS = 900
-news_cache = {}
 
 
 # --- Harici servis hata/kota geri çekilmesi (backoff) -----------------------
@@ -391,7 +369,23 @@ def _crypto_fallback():
     return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
 
 
+# Gunicorn artık birden çok thread ile çalışıyor (gunicorn.conf.py). Cache süresi dolduğu anda aynı anda
+# gelen birkaç ziyaretçi her biri CoinGecko'ya ayrı istek atıp krediyi katlamasın diye yenileme kilitlidir:
+# ilk thread yeniler, diğerleri bekleyip hazır veriyi kullanır.
+_price_lock = threading.Lock()
+_global_lock = threading.Lock()
+_fear_lock = threading.Lock()
+_chart_lock = threading.Lock()
+
+
 def get_global_data():
+    if 'data' in global_cache and (datetime.now() - global_cache['time']) < timedelta(seconds=GLOBAL_CACHE_SECONDS):
+        return global_cache['data']
+    with _global_lock:
+        return _fetch_global_data()  # içeride cache tekrar kontrol edilir (başka thread yenilemiş olabilir)
+
+
+def _fetch_global_data():
     now = datetime.now()
     if 'data' in global_cache and (now - global_cache['time']) < timedelta(seconds=GLOBAL_CACHE_SECONDS):
         return global_cache['data']
@@ -443,6 +437,13 @@ fear_greed_cache = {}
 
 
 def get_fear_greed(lang='tr'):
+    if 'data' in fear_greed_cache and (datetime.now() - fear_greed_cache['time']) < timedelta(hours=1):
+        return _fetch_fear_greed(lang)  # taze: ağ isteği yok, kilit gerekmez
+    with _fear_lock:
+        return _fetch_fear_greed(lang)
+
+
+def _fetch_fear_greed(lang='tr'):
     """
     Alternative.me'nin ücretsiz Fear & Greed Index API'sinden gerçek veri
     çeker. Önceden index.html'de sabit "68 (Açgözlü)" yazıyordu - artık
@@ -502,6 +503,13 @@ def get_volume_status(total_volume, total_market_cap, lang='tr'):
 
 
 def get_crypto_data():
+    if 'data' in price_cache and (datetime.now() - price_cache['time']) < timedelta(seconds=PRICE_CACHE_SECONDS):
+        return price_cache['data']
+    with _price_lock:
+        return _fetch_crypto_data()
+
+
+def _fetch_crypto_data():
     now = datetime.now()
     if 'data' in price_cache and (now - price_cache['time']) < timedelta(seconds=PRICE_CACHE_SECONDS):
         return price_cache['data']
@@ -539,326 +547,6 @@ def get_crypto_data():
         if 'data' in price_cache:
             return price_cache['data']
         return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
-
-
-def analyze_sentiment(text):
-    text_lower = text.lower()
-    bullish_keywords = ['surge', 'soar', 'bull', 'gain', 'high', 'rally', 'record', 'growth', 'up', 'jump', 'yükseliş', 'rekor', 'kazanç', 'artış', 'fırladı', 'zirve']
-    bearish_keywords = ['drop', 'fall', 'bear', 'plummet', 'crash', 'down', 'loss', 'sink', 'düşüş', 'kayıp', 'çöküş', 'gerileme', 'düştü']
-
-    bull_count = sum(1 for word in bullish_keywords if word in text_lower)
-    bear_count = sum(1 for word in bearish_keywords if word in text_lower)
-
-    if bull_count > bear_count:
-        return 'bullish'
-    elif bear_count > bull_count:
-        return 'bearish'
-    return 'neutral'
-
-
-def _looks_like_translation_failure(translated):
-    """
-    deep_translator bazen Google'ın döndürdüğü bir hata sayfasını
-    (rate limit / kötüye kullanım engeli) hata fırlatmadan olduğu gibi
-    "çeviri" diye döndürebiliyor. Bu fonksiyon böyle şüpheli durumları
-    yakalayıp orijinal metne geri dönülmesini sağlıyor.
-    """
-    if not translated:
-        return True
-    lowered = translated.lower()
-    error_markers = [
-        "that's an error", "that’s an error", "http error",
-        "error 500", "please try again later", "that's all we know",
-    ]
-    return any(marker in lowered for marker in error_markers)
-
-
-# --- ÇEVİRİ: önbellek + hata türüne duyarlı geri çekilme + zaman aşımı --------------
-# deep_translator, Google'ın resmi API'sini DEĞİL translate.google.com/m (mobil web
-# sayfası) adresini kullanır: belgelenmiş kota/garanti yoktur, Google istediği zaman
-# yavaşlatabilir ya da engelleyebilir (429). Kütüphane ayrıca istek atarken ZAMAN AŞIMI
-# kullanmaz, Google cevap vermezse sonsuza dek bekleyebilir.
-TRANSLATION_CACHE_MAX = 3000
-TRANSLATE_TIMEOUT_SECONDS = 8
-_translation_cache = OrderedDict()   # orijinal metin -> Türkçe çeviri
-
-try:
-    import deep_translator.google as _dt_google
-
-    class _RequestsWithTimeout:
-        """deep_translator'ın requests.get çağrılarına varsayılan zaman aşımı ekler."""
-        def __getattr__(self, name):
-            return getattr(requests, name)
-
-        def get(self, *args, **kwargs):
-            kwargs.setdefault('timeout', TRANSLATE_TIMEOUT_SECONDS)
-            return requests.get(*args, **kwargs)
-
-    _dt_google.requests = _RequestsWithTimeout()
-except Exception as _e:  # kütüphane yapısı değişirse site yine çalışır, sadece zaman aşımı eklenmez
-    print(f"[translate] zaman aşımı yaması uygulanamadı: {_e}")
-
-
-def _is_service_failure(exc):
-    """Servis taraflı sorun (limit/ağ/sunucu) mu? Metne özel hatalar (örn. çeviri bulunamadı) geri çekilme tetiklemez."""
-    return isinstance(exc, requests.exceptions.RequestException) or \
-        type(exc).__name__ in ('TooManyRequests', 'RequestError', 'ServerException')
-
-
-def translate_to_tr(text):
-    if not text or text.strip() == "":
-        return ""
-    # Aynı metin daha önce çevrildiyse Google'a tekrar sorma (haberler yenilemeler arasında
-    # çoğunlukla aynı kalır; bu, çeviri isteklerini büyük ölçüde azaltır)
-    cached = _translation_cache.get(text)
-    if cached is not None:
-        return cached
-    if _upstream_blocked('translate'):
-        return text
-    try:
-        translated = GoogleTranslator(source='auto', target='tr').translate(text)
-    except Exception as e:
-        if _is_service_failure(e):
-            print(f"[translate] servis hatası: {type(e).__name__}")
-            _upstream_failed('translate')
-        return text
-    if not translated:
-        return text  # bu metne özel sonuç yok; servis sorunu değil
-    if _looks_like_translation_failure(translated):
-        # Google hata sayfası döndürmüş: bozuk metin gösterme, orijinal metne dön
-        _upstream_failed('translate')
-        return text
-    _upstream_ok('translate')
-    _translation_cache[text] = translated
-    while len(_translation_cache) > TRANSLATION_CACHE_MAX:
-        _translation_cache.popitem(last=False)
-    return translated
-
-
-# ---------------------------------------------------------------------------
-# HABERLER: arka planda yenileme (stale-while-revalidate)
-# Önceden cache bitince o anki ziyaretçi 13 kaynağın çekilmesini + çeviriyi
-# BEKLİYORDU (onlarca saniye sürebilir; Gunicorn 30 sn'yi aşan isteği öldürür ve tek
-# işçiyle çalışırken diğer tüm ziyaretçiler de bekler). Artık ziyaretçiye hep hazır
-# (cache'teki) haber verilir, yenileme ayrı bir thread'de arka planda yapılır.
-# ---------------------------------------------------------------------------
-NEWS_CACHE_SECONDS = 900              # haberler 15 dk taze sayılır
-NEWS_RETRY_SECONDS = 120              # boş/başarısız yenilemeden sonra en erken yeniden deneme
-NEWS_COLD_START_WAIT_SECONDS = 10     # cache hiç yokken ziyaretçinin en fazla bekleyeceği süre
-FEED_CONNECT_TIMEOUT = 5              # tek bir haber sitesine bağlanma süresi (sn)
-FEED_READ_TIMEOUT = 10                # tek bir haber sitesinden okuma süresi (sn)
-NEWS_FETCH_STAGE_TIMEOUT = 20         # 13 kaynağın toplam bekleme üst sınırı (sn)
-NEWS_TRANSLATE_STAGE_TIMEOUT = 90     # tüm çevirilerin toplam bekleme üst sınırı (sn)
-FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5'
-
-NEWS_SOURCES = [
-    {"name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
-    {"name": "CoinTelegraph", "url": "https://cointelegraph.com/rss", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
-    {"name": "Decrypt", "url": "https://decrypt.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
-    {"name": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1516245834210-c4c142787335?w=800&q=80"},
-    {"name": "Blockworks", "url": "https://blockworks.co/feed", "lang": "en", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
-    {"name": "CryptoSlate", "url": "https://cryptoslate.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"},
-    {"name": "The Block", "url": "https://www.theblock.co/rss.xml", "lang": "en", "default_img": "https://images.unsplash.com/photo-1639762681057-408e52192e55?w=800&q=80"},
-    {"name": "NewsBTC", "url": "https://www.newsbtc.com/feed/", "lang": "en", "default_img": "https://images.unsplash.com/photo-1621416894569-0f39ed31d247?w=800&q=80"},
-    {"name": "UzmanCoin", "url": "https://uzmancoin.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1622979135225-d2ba269bc1bd?w=800&q=80"},
-    {"name": "CoinTurk", "url": "https://coin-turk.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80"},
-    {"name": "CoinKolik", "url": "https://www.coinkolik.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80"},
-    {"name": "KoinBülteni", "url": "https://koinbulteni.com/feed", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80"},
-    {"name": "KoinMedya", "url": "https://koinmedya.com/feed/", "lang": "tr", "default_img": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=800&q=80"}
-]
-
-_news_lock = threading.Lock()
-_news_refreshing = False
-_news_ready = threading.Event()
-
-
-def _fetch_single_source(source):
-    """
-    Tek bir RSS kaynağını çeker. requests ile zaman aşımı uygulanır: yanıt vermeyen
-    bir site artık sonsuza dek takılıp thread sızdıramaz (feedparser.parse(url)
-    zaman aşımı kullanmıyordu).
-    """
-    try:
-        resp = requests.get(source['url'], headers={**HTTP_HEADERS, 'Accept': FEED_ACCEPT},
-                            timeout=(FEED_CONNECT_TIMEOUT, FEED_READ_TIMEOUT))
-        if resp.status_code >= 400:
-            # Sunucu ulaşılabilir ama bu User-Agent'ı reddediyor olabilir (403/406):
-            # eski yöntemle (feedparser'ın kendi User-Agent'ı) bir kez daha dene.
-            feed = feedparser.parse(source['url'])
-        else:
-            feed = feedparser.parse(resp.content)
-        return source, feed.entries[:8]
-    except Exception as e:
-        print(f"[news] {source['name']}: çekilemedi ({e})")
-        return source, []
-
-
-def _build_news_item_raw(source, entry):
-    """
-    Bir haber girdisini ÇEVİRİ HARİÇ işler - resim, kategori, duygu analizi
-    gibi hızlı işlemler burada yapılır, tam paralel çalıştırılabilir.
-    Çeviri gerekiyorsa 'needs_translation' True olarak işaretlenir ve
-    gerçek çeviri ayrı, sınırlı-eşzamanlı bir aşamada yapılır.
-    """
-    raw_title = entry.get('title', '')
-    summary_raw = entry.get('summary', entry.get('description', ''))
-    summary_clean = re.sub('<[^<]+?>', '', summary_raw)
-    raw_summary = summary_clean[:180] + '...' if len(summary_clean) > 180 else summary_clean
-
-    link = entry.get('link', '#')
-
-    img_url = source['default_img']
-    if 'media_content' in entry and len(entry.media_content) > 0:
-        img_url = entry.media_content[0].get('url', img_url)
-    elif 'media_thumbnail' in entry and len(entry.media_thumbnail) > 0:
-        img_url = entry.media_thumbnail[0].get('url', img_url)
-    elif 'enclosures' in entry and len(entry.enclosures) > 0:
-        img_url = entry.enclosures[0].get('href', img_url)
-
-    category = "Kripto"
-    title_lower = raw_title.lower()
-    if "bitcoin" in title_lower or "btc" in title_lower:
-        category = "Bitcoin"
-    elif "ethereum" in title_lower or "eth" in title_lower:
-        category = "Ethereum"
-    elif "defi" in title_lower:
-        category = "DeFi"
-    elif "sec" in title_lower or "düzenleme" in title_lower or "regulation" in title_lower:
-        category = "Düzenleme"
-
-    sentiment = analyze_sentiment(raw_title + " " + raw_summary)
-
-    return {
-        "title_tr": raw_title, "title_en": raw_title,
-        "summary_tr": raw_summary, "summary_en": raw_summary,
-        "needs_translation": source['lang'] == 'en',
-        "source": source['name'],
-        "time_tr": "Anlık Akış", "time_en": "Live Feed",
-        "category": category, "sentiment": sentiment,
-        "link": link, "image": img_url
-    }
-
-
-def _translate_item_in_place(item):
-    """Sadece İngilizce kaynaklı haberler için Türkçe çeviriyi doldurur."""
-    if item.get('needs_translation'):
-        item['title_tr'] = translate_to_tr(item['title_en'])
-        item['summary_tr'] = translate_to_tr(item['summary_en'])
-    return item
-
-
-def _build_news_data():
-    """Tüm haber kaynaklarını çeker, işler ve (gerekirse) çevirir. Arka plan thread'inde çalışır."""
-    started = time.time()
-
-    # 1. AŞAMA: kaynakları aynı anda çek. 'with' KULLANILMAZ: with bloğu takılan thread'leri
-    # beklerdi. Üst süre dolunca yanıt vermeyen kaynaklar atlanır.
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers=13)
-    futures = [executor.submit(_fetch_single_source, s) for s in NEWS_SOURCES]
-    done, not_done = concurrent.futures.wait(futures, timeout=NEWS_FETCH_STAGE_TIMEOUT)
-    executor.shutdown(wait=False, cancel_futures=True)
-    if not_done:
-        print(f"[news] {len(not_done)} kaynak zaman aşımına uğradı, atlandı")
-    fetch_results = []
-    for f in done:
-        try:
-            fetch_results.append(f.result())
-        except Exception:
-            pass
-    order = {s['name']: i for i, s in enumerate(NEWS_SOURCES)}
-    fetch_results.sort(key=lambda r: order.get(r[0]['name'], 0))
-
-    # 2. AŞAMA: resim/kategori/duygu analizi (hızlı, sıralı yapılır, kaynak sırası korunur)
-    raw_news = []
-    for source, entries in fetch_results:
-        for entry in entries:
-            try:
-                raw_news.append(_build_news_item_raw(source, entry))
-            except Exception:
-                continue
-
-    # 3. AŞAMA: çeviri - Google Translate'e aşırı yüklenmemek için düşük eşzamanlılık (4)
-    to_translate = [it for it in raw_news if it.get('needs_translation')]
-    if to_translate:
-        executor = concurrent.futures.ThreadPoolExecutor(max_workers=4)
-        futures = [executor.submit(_translate_item_in_place, it) for it in to_translate]
-        concurrent.futures.wait(futures, timeout=NEWS_TRANSLATE_STAGE_TIMEOUT)
-        executor.shutdown(wait=False, cancel_futures=True)
-
-    empty = [s['name'] for s, entries in fetch_results if not entries]
-    print(f"[news] yenilendi: {len(raw_news)} haber, {time.time() - started:.1f} sn"
-          + (f" | haber gelmeyen kaynaklar: {', '.join(empty)}" if empty else ""))
-    return raw_news
-
-
-def _refresh_news():
-    global _news_refreshing
-    try:
-        raw = _build_news_data()
-        if raw:
-            news_cache['raw'] = raw
-            news_cache['time'] = datetime.now()
-        else:
-            print("[news] yenileme boş döndü, mevcut (eski) haberler korunuyor")
-    except Exception as e:
-        print(f"[news] yenileme hatası: {e}")
-    finally:
-        _news_refreshing = False
-        _news_ready.set()
-
-
-def _ensure_news_fresh():
-    """Cache bayatsa arka planda yenilemeyi başlatır; çağıranı ASLA beklemez."""
-    global _news_refreshing
-    now = datetime.now()
-    if 'raw' in news_cache and (now - news_cache['time']) < timedelta(seconds=NEWS_CACHE_SECONDS):
-        return
-    with _news_lock:
-        if _news_refreshing:
-            return
-        last_attempt = news_cache.get('attempt')
-        if last_attempt and (now - last_attempt) < timedelta(seconds=NEWS_RETRY_SECONDS):
-            return
-        news_cache['attempt'] = now
-        _news_refreshing = True
-    threading.Thread(target=_refresh_news, daemon=True).start()
-
-
-def start_news_warmup():
-    """
-    Sunucu açılır açılmaz haberleri arka planda hazırlar (ilk ziyaretçi beklemesin).
-    Sadece Render/yayın ortamında çalışır; kendi bilgisayarınızda ilk istekte başlar.
-    """
-    if os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('KEEP_ALIVE_URL') \
-            or os.environ.get('NEWS_WARMUP', '').lower() == 'true':
-        _ensure_news_fresh()
-
-
-def get_latest_news(lang='tr'):
-    """
-    Haberleri belirtilen dilde döndürür. Ham veri her iki dilde de tutuluyor
-    (title_tr/title_en gibi); bu fonksiyon sadece istenen dile göre doğru alanı seçer.
-    Cache bayatsa ESKİ haberi hemen döndürür, yenileme arka planda yapılır.
-    """
-    _ensure_news_fresh()
-    if 'raw' not in news_cache:
-        # Hiç haber yok (sunucu yeni açıldı): en fazla birkaç saniye bekle, sonra boş dön
-        _news_ready.wait(timeout=NEWS_COLD_START_WAIT_SECONDS)
-    raw_news = news_cache.get('raw', [])
-
-    localized = []
-    for item in raw_news:
-        localized.append({
-            "title": item['title_en'] if lang == 'en' else item['title_tr'],
-            "summary": item['summary_en'] if lang == 'en' else item['summary_tr'],
-            "source": item['source'],
-            "time": item['time_en'] if lang == 'en' else item['time_tr'],
-            "category": item['category'],
-            "sentiment": item['sentiment'],
-            "link": item['link'],
-            "image": item['image'],
-        })
-    return localized
 
 
 @app.context_processor
@@ -903,6 +591,7 @@ def index(lang):
             'name': info['name'],
             'symbol': info['symbol'],
             'icon': info['icon'],
+            'icon_small': info['icon_small'],
             'price_usd': price_usd,
             'price_try': price_try,
             'change': change
@@ -926,7 +615,6 @@ def index(lang):
         global_data=global_data,
         fear_greed=fear_greed,
         volume_status=volume_status,
-        news_list=get_latest_news(lang),
         gainers=gainers,
         losers=losers,
         trending=trending
@@ -965,13 +653,11 @@ def converter(lang):
 
 
 @app.route('/<lang>/news')
-def news(lang):
-    if lang not in SUPPORTED_LANGS:
-        return redirect(f'/{DEFAULT_LANG}/news')
-    return render_template(
-        'news.html', active_page='news', lang=lang, t=TRANSLATIONS[lang],
-        news_list=get_latest_news(lang)
-    )
+def news_removed(lang):
+    # Haber bölümü kaldırıldı (kaynakların kullanım şartları ticari/otomatik kullanıma izin vermiyor).
+    # Eski bağlantılar ve Google'ın indekslemiş olabileceği adresler ana sayfaya kalıcı (301) yönlendirilir.
+    target = lang if lang in SUPPORTED_LANGS else DEFAULT_LANG
+    return redirect(f'/{target}/', code=301)
 
 
 @app.route('/<lang>/about')
@@ -1008,7 +694,17 @@ def contact(lang):
 # aylık 10.000 kredi dakikalar içinde tükenebiliyordu.
 # Değer = cache süresi (saniye). 7 ve 30 günlük grafik günlük veri noktası
 # kullandığı için dakikalar içinde anlamlı değişmez, uzun cache'lenir.
-CHART_CACHE_SECONDS = {'1': 300, '7': 900, '30': 900}
+CHART_CACHE_SECONDS = {'1': 900, '7': 900, '30': 900}
+
+
+def _chart_cached(cache_key, days, allow_stale=False):
+    entry = chart_cache.get(cache_key)
+    if not entry:
+        return None
+    data, cached_time = entry
+    if allow_stale or (datetime.now() - cached_time) < timedelta(seconds=CHART_CACHE_SECONDS[days]):
+        return data
+    return None
 
 
 @app.route('/api/chart/<coin_id>')
@@ -1020,41 +716,40 @@ def get_chart_data(coin_id):
         return jsonify({'error': 'Geçersiz süre'}), 400
     cache_key = f"{coin_id}_{days}"
 
-    if cache_key in chart_cache:
-        data, cached_time = chart_cache[cache_key]
-        if (datetime.now() - cached_time) < timedelta(seconds=CHART_CACHE_SECONDS[days]):
-            return jsonify(data)
-    if _upstream_blocked('coingecko'):
-        if cache_key in chart_cache:
-            return jsonify(chart_cache[cache_key][0])
-        return jsonify({'labels': [], 'prices': []})
-    try:
-        interval = 'hourly' if days == '1' else 'daily'
-        url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart?vs_currency=usd&days={days}&interval={interval}"
-        res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
-        # Hata/limit JSON'u ({"status": {...}}) 'prices' içermez. Önceden bu durumda
-        # BOŞ grafik cache'e yazılıyor (iyi veriyi de siliyor) ve 5-15 dk boş kalıyordu.
-        if not isinstance(res, dict) or not res.get('prices'):
-            print(f"[get_chart_data] Beklenmeyen CoinGecko yanıtı ({coin_id}, {days}): {res}")
-            raise ValueError("CoinGecko yanıtında 'prices' yok")
+    fresh = _chart_cached(cache_key, days)
+    if fresh is not None:
+        return jsonify(fresh)
+    with _chart_lock:
+        fresh = _chart_cached(cache_key, days)  # başka thread yenilemiş olabilir
+        if fresh is not None:
+            return jsonify(fresh)
+        stale = _chart_cached(cache_key, days, allow_stale=True)
+        empty = {'labels': [], 'prices': []}
+        if _upstream_blocked('coingecko'):
+            return jsonify(stale if stale is not None else empty)
+        try:
+            interval = 'hourly' if days == '1' else 'daily'
+            url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart?vs_currency=usd&days={days}&interval={interval}"
+            res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
+            # Hata/limit JSON'u ({"status": {...}}) 'prices' içermez: boş grafik cache'e YAZILMAZ
+            if not isinstance(res, dict) or not res.get('prices'):
+                print(f"[get_chart_data] Beklenmeyen CoinGecko yanıtı ({coin_id}, {days}): {res}")
+                raise ValueError("CoinGecko yanıtında 'prices' yok")
 
-        labels, prices = [], []
-        for item in res.get('prices', []):
-            dt = datetime.fromtimestamp(item[0] / 1000)
-            date_str = dt.strftime('%H:%M') if days == '1' else dt.strftime('%d %b')
-            labels.append(date_str)
-            prices.append(round(item[1], 2))
+            labels, prices = [], []
+            for item in res.get('prices', []):
+                dt = datetime.fromtimestamp(item[0] / 1000)
+                labels.append(dt.strftime('%H:%M') if days == '1' else dt.strftime('%d %b'))
+                prices.append(round(item[1], 2))
 
-        chart_data = {'labels': labels, 'prices': prices}
-        chart_cache[cache_key] = (chart_data, datetime.now())
-        _upstream_ok('coingecko')
-        return jsonify(chart_data)
-    except Exception as e:
-        print(f"[get_chart_data] API hatası: {e}")
-        _upstream_failed('coingecko')
-        if cache_key in chart_cache:
-            return jsonify(chart_cache[cache_key][0])
-        return jsonify({'labels': [], 'prices': []})
+            chart_data = {'labels': labels, 'prices': prices}
+            chart_cache[cache_key] = (chart_data, datetime.now())
+            _upstream_ok('coingecko')
+            return jsonify(chart_data)
+        except Exception as e:
+            print(f"[get_chart_data] API hatası: {e}")
+            _upstream_failed('coingecko')
+            return jsonify(stale if stale is not None else empty)
 
 
 @app.route('/robots.txt')
@@ -1086,7 +781,6 @@ def sitemap():
         {'path': 'markets', 'changefreq': 'hourly', 'priority': '0.9'},
         {'path': 'converter', 'changefreq': 'daily', 'priority': '0.8'},
         {'path': 'dca', 'changefreq': 'daily', 'priority': '0.8'},
-        {'path': 'news', 'changefreq': 'hourly', 'priority': '0.9'},
         {'path': 'about', 'changefreq': 'monthly', 'priority': '0.4'},
         {'path': 'privacy', 'changefreq': 'yearly', 'priority': '0.2'},
         {'path': 'risk-disclaimer', 'changefreq': 'yearly', 'priority': '0.3'},
@@ -1110,6 +804,17 @@ def sitemap():
 
     xml += '</urlset>'
     return Response(xml, mimetype='application/xml')
+
+
+# Neredeyse hiç değişmeyen yasal sayfalar tarayıcıda 1 saat önbelleğe alınır (fiyat sayfalarına dokunulmaz)
+CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact'}
+
+
+@app.after_request
+def add_cache_headers(response):
+    if request.endpoint in CACHEABLE_ENDPOINTS and response.status_code == 200:
+        response.headers.setdefault('Cache-Control', 'public, max-age=3600')
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -1203,7 +908,6 @@ def start_keep_alive():
 
 
 start_keep_alive()
-start_news_warmup()
 
 
 if __name__ == '__main__':

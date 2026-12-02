@@ -42,13 +42,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- FontAwesome İkonları -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- FontAwesome: sayfanın çizilmesini ENGELLEMEZ (preload + yüklenince stylesheet'e çevrilir) -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
-    <!-- Chart.js: defer KULLANILMIYOR - sayfa içindeki inline scriptler
-         (dca.html, index.html vb.) new Chart(...) çağrısını senkron olarak
-         yapıyor, defer edilirse "Chart is not defined" hatası oluşur. -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- NOT: Chart.js artık burada DEĞİL; sadece grafik kullanan sayfalarda (index.html, dca.html) yüklenir. -->
 
     <style>
         /* AÇIK TEMA TEMA DEĞİŞKENLERİ */
@@ -186,6 +185,9 @@
         .footer-credit a { color: var(--text-muted); font-weight: 600; text-decoration: underline; transition: color 0.2s; }
         .footer-credit a:hover { color: var(--primary-blue); }
     
+        /* İkon yazı tipi geç yüklenirse sayfa kaymasın diye ikonlara yer ayrılır */
+        .fa-solid, .fa-regular, .fa-brands { display: inline-block; min-width: 1em; text-align: center; }
+
         /* Fiyat tazelik etiketi (_price_status.html) */
         .price-status { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 0.78rem; color: var(--text-muted); }
         .price-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-up); flex-shrink: 0; }
@@ -239,7 +241,6 @@
                 <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>
                 <li><a href="/{{ lang }}/dca" class="{% if active_page == 'dca' %}active{% endif %}">{{ t.menu_dca }}</a></li>
                 <li><a href="/{{ lang }}/converter" class="{% if active_page == 'converter' %}active{% endif %}">{{ t.menu_converter }}</a></li>
-                <li><a href="/{{ lang }}/news" class="{% if active_page == 'news' %}active{% endif %}">{{ t.menu_news }}</a></li>
             </ul>
         </div>
         <div class="nav-right">
@@ -253,7 +254,7 @@
             <div class="timer-badge" title="Grafiklerin yenilenmesine kalan süre">
                 <i class="fa-solid fa-chart-simple"></i>
                 <span>{{ t.timer_chart }}</span>
-                <span id="chartTimer" class="countdown-val">05:00</span>
+                <span id="chartTimer" class="countdown-val">15:00</span>
             </div>
 
             <!-- TEMA DEĞİŞTİRİCİ -->
@@ -345,7 +346,7 @@
         /* ================= SAYAÇ MOTORU ================= */
         // Yenileme aralığı (saniye). app.py'deki PRICE_CACHE_SECONDS ile aynı olmalı.
         const PRICE_REFRESH_SECONDS = 300;
-        const CHART_REFRESH_SECONDS = 300;
+        const CHART_REFRESH_SECONDS = 900;
         let priceCountdown = parseInt(localStorage.getItem('app_price_timer')) || PRICE_REFRESH_SECONDS;
         let chartCountdown = parseInt(localStorage.getItem('app_chart_timer')) || CHART_REFRESH_SECONDS;
         // Eski sürümden kalan geçersiz değerleri (örn. 300'den büyük) güvenli aralığa çek
