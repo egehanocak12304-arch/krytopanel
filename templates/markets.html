@@ -191,7 +191,7 @@
                              adrese işaret ediyor. -->
                         <a href="/{{ lang }}/?coin={{ coin_id }}" class="coin-cell-link">
                             <div class="coin-cell">
-                                <img src="{{ info.icon }}" alt="{{ info.name }} ({{ info.symbol }}) logosu" width="32" height="32" loading="lazy">
+                                <img src="{{ info.icon_small }}" onerror="this.onerror=null;this.src='{{ info.icon }}'" alt="{{ info.name }} ({{ info.symbol }}) logosu" width="32" height="32" loading="lazy">
                                 <div class="coin-name-group">
                                     <span>{{ info.name }}</span>
                                     <span class="coin-symbol-badge">{{ info.symbol }}</span>

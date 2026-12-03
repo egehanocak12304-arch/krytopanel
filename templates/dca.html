@@ -8,6 +8,7 @@
 {% block twitter_description %}{{ t.dca_page_description }}{% endblock %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
     .dca-page-grid {
         display: grid;
@@ -140,6 +141,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script>
     // NOT: Eski i18nData / applyLanguage / currentLang değişkenine bağımlılık
     // kaldırıldı. Sayfa metinleri artık sunucu tarafında {{ t.xxx }} ile
