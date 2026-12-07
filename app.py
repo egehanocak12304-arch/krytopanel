@@ -1,5 +1,7 @@
 from flask import Flask, render_template, jsonify, request, redirect, Response
 from flask_compress import Compress
+from urllib.parse import urlparse
+from coin_icons import ICON_SVGS
 import requests
 import os
 import time
@@ -46,7 +48,7 @@ def format_price(value):
 
     return f"{value:,.{decimals}f}"
 
-# NOT: CoinGecko gibi bazı ücretsiz API'ler, User-Agent başlığı olmayan
+# NOT: CoinMarketCap gibi bazı ücretsiz API'ler, User-Agent başlığı olmayan
 # istekleri (özellikle Render/Heroku gibi paylaşılan bulut IP'lerinden
 # gelenleri) şüpheli/bot trafiği sayıp engelleyebiliyor. Bu yüzden tüm
 # dış API isteklerinde standart bir tarayıcı User-Agent'ı gönderiyoruz.
@@ -54,44 +56,41 @@ HTTP_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (compatible; KryptoPanel/1.0; +https://kryptopanel.onrender.com)'
 }
 
-# NOT: CoinGecko'nun ücretsiz "Demo" API anahtarı (coingecko.com/en/api/pricing
-# üzerinden ücretsiz alınır) paylaşılan/anonim IP kotası yerine size özel bir
-# kota tanır. Render'da COINGECKO_API_KEY ortam değişkenini eklediğinizde bu
-# kod otomatik olarak devreye girer - başka hiçbir değişiklik gerekmez.
-# Anahtar eklenmemişse anonim (paylaşılan kota ile) çalışmaya devam eder.
-COINGECKO_API_KEY = os.environ.get('COINGECKO_API_KEY', '')
-# ÖNEMLİ: API anahtarı SADECE CoinGecko isteklerine gönderilir. Önceden anahtar genel
-# HTTP_HEADERS'a ekleniyordu ve Alternative.me'ye giden isteğe de sızıyordu.
-COINGECKO_HEADERS = dict(HTTP_HEADERS)
-if COINGECKO_API_KEY:
-    COINGECKO_HEADERS['x-cg-demo-api-key'] = COINGECKO_API_KEY
+# VERİ KAYNAĞI: CoinMarketCap API, ücretsiz "Basic" plan (ticari kullanım hakkı dahil, ayda 15.000 kredi).
+# Anahtar pro.coinmarketcap.com adresinden ücretsiz alınır ve Render > Environment bölümüne CMC_API_KEY
+# adıyla eklenir. Anahtar SADECE CoinMarketCap isteklerine gönderilir (başka servislere sızmaz).
+CMC_API_KEY = os.environ.get('CMC_API_KEY', '').strip()
+CMC_BASE_URL = 'https://pro-api.coinmarketcap.com'
+CMC_HEADERS = dict(HTTP_HEADERS, Accept='application/json')
+if CMC_API_KEY:
+    CMC_HEADERS['X-CMC_PRO_API_KEY'] = CMC_API_KEY
 
 SUPPORTED_LANGS = ['tr', 'en']
 DEFAULT_LANG = 'tr'
 
+# 'cmc_id': CoinMarketCap kimliği. Dönen 'symbol' ile karşılaştırılır; uyuşmazsa o coin atlanır ve log'a uyarı yazılır.
+# Anahtarlar (bitcoin, avalanche-2 ...) sitenin kendi iç adlarıdır (URL'lerde kullanılır), değiştirilmedi.
 SUPPORTED_COINS = {
-    'bitcoin': {'name': 'Bitcoin', 'symbol': 'BTC', 'icon': 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png'},
-    'ethereum': {'name': 'Ethereum', 'symbol': 'ETH', 'icon': 'https://assets.coingecko.com/coins/images/279/large/ethereum.png'},
-    'binancecoin': {'name': 'BNB', 'symbol': 'BNB', 'icon': 'https://assets.coingecko.com/coins/images/825/large/bnb-icon2_2x.png'},
-    'solana': {'name': 'Solana', 'symbol': 'SOL', 'icon': 'https://assets.coingecko.com/coins/images/4128/large/solana.png'},
-    'ripple': {'name': 'Ripple', 'symbol': 'XRP', 'icon': 'https://assets.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png'},
-    'dogecoin': {'name': 'Dogecoin', 'symbol': 'DOGE', 'icon': 'https://assets.coingecko.com/coins/images/5/large/dogecoin.png'},
-    'cardano': {'name': 'Cardano', 'symbol': 'ADA', 'icon': 'https://assets.coingecko.com/coins/images/975/large/cardano.png'},
-    'avalanche-2': {'name': 'Avalanche', 'symbol': 'AVAX', 'icon': 'https://assets.coingecko.com/coins/images/12559/large/Avalanche_Circle_RedWhite_Trans.png'},
-    'chainlink': {'name': 'Chainlink', 'symbol': 'LINK', 'icon': 'https://assets.coingecko.com/coins/images/877/large/chainlink-new-logo.png'},
-    'polkadot': {'name': 'Polkadot', 'symbol': 'DOT', 'icon': 'https://assets.coingecko.com/coins/images/12171/large/polkadot.png'},
-    'matic-network': {'name': 'Polygon', 'symbol': 'MATIC', 'icon': 'https://assets.coingecko.com/coins/images/4713/large/polygon.png'},
-    'shiba-inu': {'name': 'Shiba Inu', 'symbol': 'SHIB', 'icon': 'https://assets.coingecko.com/coins/images/11939/large/shiba.png'},
-    'uniswap': {'name': 'Uniswap', 'symbol': 'UNI', 'icon': 'https://assets.coingecko.com/coins/images/12504/large/uniswap-uni.png'},
-    'litecoin': {'name': 'Litecoin', 'symbol': 'LTC', 'icon': 'https://assets.coingecko.com/coins/images/2/large/litecoin.png'},
-    'near': {'name': 'NEAR Protocol', 'symbol': 'NEAR', 'icon': 'https://assets.coingecko.com/coins/images/10365/large/near.png'}
+    'bitcoin': {'name': 'Bitcoin', 'symbol': 'BTC', 'cmc_id': 1},
+    'ethereum': {'name': 'Ethereum', 'symbol': 'ETH', 'cmc_id': 1027},
+    'binancecoin': {'name': 'BNB', 'symbol': 'BNB', 'cmc_id': 1839},
+    'solana': {'name': 'Solana', 'symbol': 'SOL', 'cmc_id': 5426},
+    'ripple': {'name': 'Ripple', 'symbol': 'XRP', 'cmc_id': 52},
+    'dogecoin': {'name': 'Dogecoin', 'symbol': 'DOGE', 'cmc_id': 74},
+    'cardano': {'name': 'Cardano', 'symbol': 'ADA', 'cmc_id': 2010},
+    'avalanche-2': {'name': 'Avalanche', 'symbol': 'AVAX', 'cmc_id': 5805},
+    'chainlink': {'name': 'Chainlink', 'symbol': 'LINK', 'cmc_id': 1975},
+    'polkadot': {'name': 'Polkadot', 'symbol': 'DOT', 'cmc_id': 6636},
+    'matic-network': {'name': 'Polygon', 'symbol': 'MATIC', 'cmc_id': 3890, 'aliases': ('POL',)},
+    'shiba-inu': {'name': 'Shiba Inu', 'symbol': 'SHIB', 'cmc_id': 5994},
+    'uniswap': {'name': 'Uniswap', 'symbol': 'UNI', 'cmc_id': 7083},
+    'litecoin': {'name': 'Litecoin', 'symbol': 'LTC', 'cmc_id': 2},
+    'near': {'name': 'NEAR Protocol', 'symbol': 'NEAR', 'cmc_id': 6535},
 }
-
-# HIZ: CoinGecko ikonları 'large' (250px) yerine 'small' (64px) boyutunda yüklenir; 24-32px gösterim için
-# 2x ekranlarda bile yeterli ve çok daha hafif. 'small' adresi bulunamazsa şablonlardaki onerror
-# otomatik olarak eski 'large' adrese döner (bkz. index.html / markets.html).
+# İkonlar kendi sunucumuzdan sunulur (/icons/btc.svg): üçüncü taraf ikon sunucusuna bağımlılık yok, daha hızlı.
 for _coin in SUPPORTED_COINS.values():
-    _coin['icon_small'] = _coin['icon'].replace('/large/', '/small/')
+    _coin['icon'] = f"/icons/{_coin['symbol'].lower()}.svg"
+    _coin['icon_small'] = _coin['icon']
 
 # --- Arayüz metinleri: base.html'deki eski i18nData objesinden taşındı ---
 # Artık sunucu tarafında render ediliyor, JavaScript'e bağımlı değil.
@@ -319,19 +318,21 @@ TRANSLATIONS = {
 price_cache = {}
 # Fiyat verisi 5 dakika cache'lenir (önceden 60 sn). Ana sayfanın otomatik yenileme
 # sayacı (base.html) da aynı süreye ayarlı; ikisi birlikte değiştirilmelidir.
-# Amaç: CoinGecko Demo planının aylık 10.000 kredisini ziyaretçi başına ~3 kat
+# Amaç: CoinMarketCap Basic planının aylık 15.000 kredisini ziyaretçi başına ~3 kat
 # daha az harcamak.
 PRICE_CACHE_SECONDS = 300
 # Bu süreden eski fiyat 'güncellenemiyor' uyarısıyla gösterilir (en az bir yenileme kaçmış demektir)
 PRICE_STALE_SECONDS = 2 * PRICE_CACHE_SECONDS + 60
 chart_cache = {}
 global_cache = {}
+fx_cache = {}   # USD/TRY kuru (1 saat cache'lenir)
+FX_CACHE_SECONDS = 3600
 # Küresel veri (toplam piyasa değeri, hacim, dominans) çok yavaş değişir; 15 dakika cache'lenir.
 GLOBAL_CACHE_SECONDS = 900
 
 
 # --- Harici servis hata/kota geri çekilmesi (backoff) -----------------------
-# CoinGecko hata verirse (kota bitti, 429, engel, ağ sorunu) her sayfa açılışında
+# CoinMarketCap hata verirse (kota bitti, 429, engel, ağ sorunu) her sayfa açılışında
 # yeniden denemek siteyi yavaşlatır ve limiti zorlar. Bunun yerine art arda her
 # hatada bekleme süresi 60 -> 120 -> 240 ... en fazla 600 sn'ye uzar; bu sürede
 # istek ATILMAZ ve son başarılı (eski ama gerçek) veri gösterilir.
@@ -360,7 +361,7 @@ def _upstream_ok(name):
 def _global_fallback():
     if 'data' in global_cache:
         return global_cache['data']
-    return {'total_market_cap': 2274524321232, 'total_volume': 65590625138, 'btc_dominance': 0.0, 'eth_dominance': 0.0}
+    return {'total_market_cap': 0.0, 'total_volume': 0.0, 'btc_dominance': 0.0, 'eth_dominance': 0.0}  # veri hiç alınamadıysa UYDURMA sayı değil, sıfır
 
 
 def _crypto_fallback():
@@ -370,7 +371,7 @@ def _crypto_fallback():
 
 
 # Gunicorn artık birden çok thread ile çalışıyor (gunicorn.conf.py). Cache süresi dolduğu anda aynı anda
-# gelen birkaç ziyaretçi her biri CoinGecko'ya ayrı istek atıp krediyi katlamasın diye yenileme kilitlidir:
+# gelen birkaç ziyaretçi her biri CoinMarketCap'ya ayrı istek atıp krediyi katlamasın diye yenileme kilitlidir:
 # ilk thread yeniler, diğerleri bekleyip hazır veriyi kullanır.
 _price_lock = threading.Lock()
 _global_lock = threading.Lock()
@@ -385,45 +386,148 @@ def get_global_data():
         return _fetch_global_data()  # içeride cache tekrar kontrol edilir (başka thread yenilemiş olabilir)
 
 
+class CMCError(Exception):
+    def __init__(self, message, status=0):
+        super().__init__(message)
+        self.status = status
+
+
+def _cmc_request(path, params):
+    if not CMC_API_KEY:
+        raise CMCError('CMC_API_KEY tanımlı değil (Render > Environment bölümüne ekleyin)')
+    resp = requests.get(CMC_BASE_URL + path, params=params, headers=CMC_HEADERS, timeout=10)
+    status = getattr(resp, 'status_code', 200)
+    try:
+        body = resp.json()
+    except Exception:
+        raise CMCError(f'HTTP {status}: JSON olmayan yanıt', status)
+    info = body.get('status') if isinstance(body, dict) else None
+    if status != 200 or not isinstance(body, dict) or body.get('data') in (None, [], {}):
+        message = info.get('error_message') if isinstance(info, dict) else None
+        raise CMCError(f"HTTP {status}: {message or str(body)[:200]}", status)
+    return body['data']
+
+
+_cmc_working_path = {}
+
+
+def _cmc_data(paths, params):
+    """
+    paths sırayla denenir (önce v3, uç nokta yoksa v2). Yalnızca 'uç nokta yok/geçersiz' (400/404/405)
+    hatasında sıradakine geçilir; anahtar/limit hatalarında (401/403/429) gereksiz ikinci istek atılmaz.
+    """
+    preferred = _cmc_working_path.get(paths[0])
+    order = ([preferred] if preferred else []) + [p for p in paths if p != preferred]
+    error = None
+    for path in order:
+        try:
+            data = _cmc_request(path, params)
+            _cmc_working_path[paths[0]] = path
+            return data
+        except CMCError as e:
+            error = e
+            if e.status not in (400, 404, 405):
+                break
+    raise error
+
+
+def _cmc_coins(data):
+    """CMC yanıt biçimlerini (id->nesne, id->[nesne], [nesne], tek nesne) düz coin listesine çevirir."""
+    if isinstance(data, dict) and 'id' in data and ('symbol' in data or 'quote' in data):
+        return [data]
+    items = data.values() if isinstance(data, dict) else data
+    out = []
+    for item in items:
+        if isinstance(item, list):
+            out.extend(x for x in item if isinstance(x, dict))
+        elif isinstance(item, dict):
+            out.append(item)
+    return out
+
+
+def _cmc_quote(obj, currency='USD'):
+    """Bir coin/global nesnesinden istenen para birimindeki 'quote' bilgisini çıkarır (sözlük ya da liste biçimi)."""
+    quote = obj.get('quote') if isinstance(obj, dict) else None
+    if isinstance(quote, dict):
+        if isinstance(quote.get(currency), dict):
+            return quote[currency]
+        if len(quote) == 1 and isinstance(next(iter(quote.values())), dict):
+            return next(iter(quote.values()))
+    elif isinstance(quote, list):
+        for q in quote:
+            if isinstance(q, dict) and currency in (q.get('symbol'), q.get('currency')):
+                return q
+        if len(quote) == 1 and isinstance(quote[0], dict):
+            return quote[0]
+    return {}
+
+
+def _find_quotes(node):
+    if isinstance(node, dict):
+        if isinstance(node.get('quotes'), list):
+            return node['quotes']
+        children = node.values()
+    elif isinstance(node, list):
+        children = node
+    else:
+        return None
+    for child in children:
+        found = _find_quotes(child)
+        if found:
+            return found
+    return None
+
+
+def _parse_ts(value):
+    if isinstance(value, (int, float)):
+        return datetime.fromtimestamp(value / 1000 if value > 1e11 else value, timezone.utc)
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value.replace('Z', '+00:00'))
+        except ValueError:
+            return None
+    return None
+
+
+def _cmc_history_points(data):
+    points = []
+    for el in _find_quotes(data) or []:
+        q = _cmc_quote(el, 'USD')
+        price = q.get('price')
+        ts = _parse_ts(el.get('timestamp') if isinstance(el, dict) else None) or _parse_ts(q.get('timestamp'))
+        if price is not None and ts is not None:
+            points.append((ts, float(price)))
+    points.sort(key=lambda p: p[0])
+    return points
+
+
 def _fetch_global_data():
     now = datetime.now()
     if 'data' in global_cache and (now - global_cache['time']) < timedelta(seconds=GLOBAL_CACHE_SECONDS):
         return global_cache['data']
-    if _upstream_blocked('coingecko'):
+    if _upstream_blocked('cmc'):
         return _global_fallback()
     try:
-        res = requests.get('https://api.coingecko.com/api/v3/global', headers=COINGECKO_HEADERS, timeout=10).json()
-        if 'data' not in res:
-            # CoinGecko genelde rate-limit/hata durumunda {"status": {...}}
-            # gibi farklı bir yapı döndürür - bunu doğrudan loglayınca
-            # "429 rate limit" gibi asıl sebebi net görürüz.
-            print(f"[get_global_data] Beklenmeyen CoinGecko yanıtı: {res}")
-            raise ValueError("CoinGecko yanıtında 'data' anahtarı yok")
-        dominance = res['data'].get('market_cap_percentage', {})
-        data = {
-            'total_market_cap': res['data']['total_market_cap']['usd'],
-            'total_volume': res['data']['total_volume']['usd'],
-            'btc_dominance': dominance.get('btc', 0.0),
-            'eth_dominance': dominance.get('eth', 0.0),
+        data = _cmc_data(['/v1/global-metrics/quotes/latest'], {'convert': 'USD'})
+        if isinstance(data, list):
+            data = data[0]
+        q = _cmc_quote(data, 'USD')
+        if q.get('total_market_cap') is None:
+            raise ValueError("CMC yanıtında 'total_market_cap' yok")
+        result = {
+            'total_market_cap': float(q['total_market_cap']),
+            'total_volume': float(q.get('total_volume_24h') or 0.0),
+            'btc_dominance': float(data.get('btc_dominance') or 0.0),
+            'eth_dominance': float(data.get('eth_dominance') or 0.0),
         }
-        global_cache['data'] = data
+        global_cache['data'] = result
         global_cache['time'] = now
-        _upstream_ok('coingecko')
-        return data
+        _upstream_ok('cmc')
+        return result
     except Exception as e:
-        # NOT: hatayı loglara yazdırıyoruz - Render/hosting panelindeki
-        # "Logs" sekmesinde görünür, ileride benzer bir sorun çıkarsa
-        # sebebini tahmin etmek yerine doğrudan görebilirsiniz.
         print(f"[get_global_data] API hatası: {e}")
-        _upstream_failed('coingecko')
-        # ÖNCE: daha önce başarıyla çekilmiş (biraz eski ama GERÇEK) veri
-        # varsa onu göster - kota/rate-limit geçici bir sorunsa kullanıcı
-        # hâlâ gerçeğe yakın bir sayı görür, sabit/yanlış bir sayı değil.
-        if 'data' in global_cache:
-            return global_cache['data']
-        # SON ÇARE: hiç başarılı veri hiç çekilememişse (örn. site yeni
-        # açıldı ve ilk istekte de hata alındıysa) bu yedek sayılar gösterilir.
-        return {'total_market_cap': 2274524321232, 'total_volume': 65590625138, 'btc_dominance': 0.0, 'eth_dominance': 0.0}
+        _upstream_failed('cmc')
+        return _global_fallback()
 
 
 FEAR_GREED_LABELS = {
@@ -509,50 +613,78 @@ def get_crypto_data():
         return _fetch_crypto_data()
 
 
+def _get_usd_try_rate(by_id):
+    """
+    USD/TRY kuru: Basic planda tek çağrıda tek para birimi dönüştürülebildiği için, 1 saatte bir BTC'nin TRY
+    fiyatı ayrıca istenir ve USD fiyatına oranlanır (1 kredi/saat). TRY fiyatı = USD fiyatı x kur.
+    Kur alınamazsa son bilinen kur kullanılır; hiç bilinmiyorsa 0.0 (TRY fiyatı gösterilmez).
+    """
+    now = datetime.now()
+    if 'rate' in fx_cache and (now - fx_cache['time']) < timedelta(seconds=FX_CACHE_SECONDS):
+        return fx_cache['rate']
+    try:
+        btc_usd = by_id[1][1]['price']
+        data = _cmc_data(['/v3/cryptocurrency/quotes/latest', '/v2/cryptocurrency/quotes/latest'], {'id': '1', 'convert': 'TRY'})
+        btc_try = _cmc_quote(_cmc_coins(data)[0], 'TRY')['price']
+        rate = float(btc_try) / float(btc_usd)
+        if not 1 < rate < 1000:
+            raise ValueError(f"mantıksız USD/TRY kuru: {rate}")
+        fx_cache['rate'] = rate
+        fx_cache['time'] = now
+        return rate
+    except Exception as e:
+        print(f"[usd_try_rate] kur alınamadı: {e}")
+        return fx_cache.get('rate', 0.0)
+
+
 def _fetch_crypto_data():
     now = datetime.now()
     if 'data' in price_cache and (now - price_cache['time']) < timedelta(seconds=PRICE_CACHE_SECONDS):
         return price_cache['data']
-    if _upstream_blocked('coingecko'):
+    if _upstream_blocked('cmc'):
         return _crypto_fallback()
-
-    ids = ','.join(SUPPORTED_COINS.keys())
-    url = f"https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies=usd,try&include_24hr_change=true"
+    ids = ','.join(str(c['cmc_id']) for c in SUPPORTED_COINS.values())
     try:
-        res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
-        if not isinstance(res, dict) or not any(coin_id in res for coin_id in SUPPORTED_COINS.keys()):
-            print(f"[get_crypto_data] Beklenmeyen CoinGecko yanıtı: {res}")
-            raise ValueError("CoinGecko yanıtı beklenen coin verilerini içermiyor")
-        cleaned_data = {}
-        for coin_id in SUPPORTED_COINS.keys():
-            coin_res = res.get(coin_id, {})
-            usd_val = coin_res.get('usd') if coin_res.get('usd') is not None else 0.0
-            try_val = coin_res.get('try') if coin_res.get('try') is not None else 0.0
-            change_val = coin_res.get('usd_24h_change') if coin_res.get('usd_24h_change') is not None else 0.0
-
-            cleaned_data[coin_id] = {
-                'usd': usd_val,
-                'try': try_val,
-                'usd_24h_change': change_val
-            }
-
-        price_cache['data'] = cleaned_data
+        data = _cmc_data(['/v3/cryptocurrency/quotes/latest', '/v2/cryptocurrency/quotes/latest'], {'id': ids, 'convert': 'USD'})
+        by_id = {}
+        for coin in _cmc_coins(data):
+            q = _cmc_quote(coin, 'USD')
+            try:
+                if q.get('price') is not None:
+                    by_id[int(coin['id'])] = (coin, q)
+            except (KeyError, TypeError, ValueError):
+                continue
+        if not by_id:
+            raise ValueError("CMC yanıtında fiyat verisi yok")
+        rate = _get_usd_try_rate(by_id)
+        cleaned = {}
+        for key, info in SUPPORTED_COINS.items():
+            hit = by_id.get(info['cmc_id'])
+            if hit:
+                symbol = str(hit[0].get('symbol') or '').upper()
+                if symbol and symbol != info['symbol'] and symbol not in info.get('aliases', ()):
+                    print(f"[get_crypto_data] UYARI: {key} için CMC kimliği {info['cmc_id']} '{symbol}' döndürdü, '{info['symbol']}' bekleniyordu; atlandı")
+                    hit = None
+            if hit:
+                usd = float(hit[1]['price'])
+                cleaned[key] = {'usd': usd, 'try': usd * rate, 'usd_24h_change': float(hit[1].get('percent_change_24h') or 0.0)}
+            else:
+                cleaned[key] = {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0}
+        price_cache['data'] = cleaned
         price_cache['time'] = now
         price_cache['ts'] = time.time()
-        _upstream_ok('coingecko')
-        return cleaned_data
+        _upstream_ok('cmc')
+        return cleaned
     except Exception as e:
         print(f"[get_crypto_data] API hatası: {e}")
-        _upstream_failed('coingecko')
-        if 'data' in price_cache:
-            return price_cache['data']
-        return {coin: {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0} for coin in SUPPORTED_COINS}
+        _upstream_failed('cmc')
+        return _crypto_fallback()
 
 
 @app.context_processor
 def inject_price_status():
     """
-    Fiyat verisinin ne kadar taze olduğunu şablonlara verir (_price_status.html). CoinGecko
+    Fiyat verisinin ne kadar taze olduğunu şablonlara verir (_price_status.html). CoinMarketCap
     kota/hata yüzünden fiyatlar donarsa kullanıcı bunu görsün: aksi halde eski fiyatlar
     "canlı" gibi görünürdü. Saat, Türkçe sayfada Türkiye saatiyle, İngilizce sayfada UTC.
     """
@@ -690,11 +822,14 @@ def contact(lang):
 
 # Sadece arayüzün gerçekten kullandığı zaman aralıkları kabul edilir. Önceden
 # "days" değeri doğrulanmıyordu: her farklı değer (?days=2, ?days=3 ...) ayrı bir
-# cache anahtarı olup CoinGecko'ya yeni istek attırıyor, biri döngüyle çağırsa
+# cache anahtarı olup CoinMarketCap'ya yeni istek attırıyor, biri döngüyle çağırsa
 # aylık 10.000 kredi dakikalar içinde tükenebiliyordu.
 # Değer = cache süresi (saniye). 7 ve 30 günlük grafik günlük veri noktası
 # kullandığı için dakikalar içinde anlamlı değişmez, uzun cache'lenir.
 CHART_CACHE_SECONDS = {'1': 900, '7': 900, '30': 900}
+
+
+CHART_RANGES = {'1': ('1h', 1), '7': ('6h', 7), '30': ('1d', 30)}   # gün -> (CMC aralığı, kaç günlük)
 
 
 def _chart_cached(cache_key, days, allow_stale=False):
@@ -707,6 +842,19 @@ def _chart_cached(cache_key, days, allow_stale=False):
     return None
 
 
+def _same_origin_request():
+    """
+    Grafik verisi yalnızca sitenin kendi sayfalarından istenebilir. CoinMarketCap lisansı, veriyi kendi
+    API'niz üzerinden yeniden dağıtmayı yasaklıyor; bu yüzden /api/chart herkese açık bir veri API'si
+    olmamalı. Tarayıcı kendi sayfamızdan fetch yaptığında Sec-Fetch-Site/Referer kendiliğinden gelir.
+    """
+    site = request.headers.get('Sec-Fetch-Site')
+    if site:
+        return site in ('same-origin', 'same-site')
+    referer = request.headers.get('Referer', '')
+    return bool(referer) and urlparse(referer).netloc == request.host
+
+
 @app.route('/api/chart/<coin_id>')
 def get_chart_data(coin_id):
     if coin_id not in SUPPORTED_COINS:
@@ -714,6 +862,8 @@ def get_chart_data(coin_id):
     days = request.args.get('days', '7')
     if days not in CHART_CACHE_SECONDS:
         return jsonify({'error': 'Geçersiz süre'}), 400
+    if not _same_origin_request():
+        return jsonify({'error': 'Yetkisiz'}), 403
     cache_key = f"{coin_id}_{days}"
 
     fresh = _chart_cached(cache_key, days)
@@ -725,31 +875,37 @@ def get_chart_data(coin_id):
             return jsonify(fresh)
         stale = _chart_cached(cache_key, days, allow_stale=True)
         empty = {'labels': [], 'prices': []}
-        if _upstream_blocked('coingecko'):
+        if _upstream_blocked('cmc'):
             return jsonify(stale if stale is not None else empty)
         try:
-            interval = 'hourly' if days == '1' else 'daily'
-            url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart?vs_currency=usd&days={days}&interval={interval}"
-            res = requests.get(url, headers=COINGECKO_HEADERS, timeout=10).json()
-            # Hata/limit JSON'u ({"status": {...}}) 'prices' içermez: boş grafik cache'e YAZILMAZ
-            if not isinstance(res, dict) or not res.get('prices'):
-                print(f"[get_chart_data] Beklenmeyen CoinGecko yanıtı ({coin_id}, {days}): {res}")
-                raise ValueError("CoinGecko yanıtında 'prices' yok")
-
-            labels, prices = [], []
-            for item in res.get('prices', []):
-                dt = datetime.fromtimestamp(item[0] / 1000)
-                labels.append(dt.strftime('%H:%M') if days == '1' else dt.strftime('%d %b'))
-                prices.append(round(item[1], 2))
-
-            chart_data = {'labels': labels, 'prices': prices}
+            interval, span_days = CHART_RANGES[days]
+            end = int(time.time())
+            params = {'id': SUPPORTED_COINS[coin_id]['cmc_id'], 'time_start': end - span_days * 86400,
+                      'time_end': end, 'interval': interval, 'convert': 'USD'}
+            data = _cmc_data(['/v3/cryptocurrency/quotes/historical', '/v2/cryptocurrency/quotes/historical'], params)
+            points = _cmc_history_points(data)
+            if not points:
+                raise ValueError("CMC geçmiş yanıtında fiyat noktası yok")
+            fmt = '%H:%M' if days == '1' else '%d %b'
+            chart_data = {'labels': [p[0].astimezone(TURKEY_TZ).strftime(fmt) for p in points],
+                          'prices': [round(p[1], 2 if p[1] >= 1 else 8) for p in points]}
             chart_cache[cache_key] = (chart_data, datetime.now())
-            _upstream_ok('coingecko')
+            _upstream_ok('cmc')
             return jsonify(chart_data)
         except Exception as e:
-            print(f"[get_chart_data] API hatası: {e}")
-            _upstream_failed('coingecko')
+            print(f"[get_chart_data] API hatası ({coin_id}, {days}): {e}")
+            _upstream_failed('cmc')
             return jsonify(stale if stale is not None else empty)
+
+
+@app.route('/icons/<symbol>.svg')
+def coin_icon(symbol):
+    svg = ICON_SVGS.get(symbol.lower())
+    if svg is None:
+        return Response('Not found', status=404, mimetype='text/plain')
+    response = Response(svg, mimetype='image/svg+xml')
+    response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return response
 
 
 @app.route('/robots.txt')
@@ -825,7 +981,7 @@ def add_cache_headers(response):
 # uyanık tutar.
 #
 # ÖNEMLİ: Ping, ana sayfaya DEĞİL /health'e gider. Ana sayfaya gitseydi her
-# ping CoinGecko'ya istek attırır ve aylık 10.000'lik krediyi boşuna harcardı.
+# ping CoinMarketCap'ya istek attırır ve aylık 10.000'lik krediyi boşuna harcardı.
 # ---------------------------------------------------------------------------
 @app.route('/health')
 def health():
