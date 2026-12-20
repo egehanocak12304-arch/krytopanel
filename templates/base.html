@@ -21,9 +21,11 @@
     <link rel="canonical" href="{{ request.url_root }}{{ lang }}{{ request.path[3:] }}">
 
     <!-- Hreflang: her iki dil versiyonu birbirine doğru şekilde işaret ediyor -->
+    {% if not tr_only %}
     <link rel="alternate" hreflang="tr" href="{{ request.url_root }}tr{{ request.path[3:] }}" />
     <link rel="alternate" hreflang="en" href="{{ request.url_root }}en{{ request.path[3:] }}" />
     <link rel="alternate" hreflang="x-default" href="{{ request.url_root }}tr{{ request.path[3:] }}" />
+    {% endif %}
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ request.url_root }}{{ lang }}{{ request.path[3:] }}">
@@ -188,6 +190,9 @@
         /* İkon yazı tipi geç yüklenirse sayfa kaymasın diye ikonlara yer ayrılır */
         .fa-solid, .fa-regular, .fa-brands { display: inline-block; min-width: 1em; text-align: center; }
 
+        .guide-hint { font-size: 0.8rem; color: var(--text-muted); margin: 6px 0 0; }
+        .guide-hint a { color: var(--primary-blue); font-weight: 600; text-decoration: none; }
+
         /* Fiyat tazelik etiketi (_price_status.html) */
         .price-status { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 0.78rem; color: var(--text-muted); }
         .price-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-up); flex-shrink: 0; }
@@ -241,6 +246,7 @@
                 <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>
                 <li><a href="/{{ lang }}/dca" class="{% if active_page == 'dca' %}active{% endif %}">{{ t.menu_dca }}</a></li>
                 <li><a href="/{{ lang }}/converter" class="{% if active_page == 'converter' %}active{% endif %}">{{ t.menu_converter }}</a></li>
+                {% if lang == 'tr' %}<li><a href="/tr/rehber" class="{% if active_page == 'guide' %}active{% endif %}">Rehber</a></li>{% endif %}
             </ul>
         </div>
         <div class="nav-right">
@@ -280,6 +286,9 @@
 
         <footer>
             <div class="footer-links">
+                {% if lang == 'tr' %}<a href="/tr/rehber">Rehber</a>
+                <span class="footer-dot">·</span>
+                {% endif %}
                 <a href="/{{ lang }}/about">{{ t.footer_about }}</a>
                 <span class="footer-dot">·</span>
                 <a href="/{{ lang }}/privacy">{{ t.footer_privacy }}</a>
@@ -339,6 +348,8 @@
             const currentPath = window.location.pathname;
             const currentLang = currentPath.startsWith('/en') ? 'en' : 'tr';
             const nextLang = currentLang === 'tr' ? 'en' : 'tr';
+            // Rehber sayfaları yalnızca Türkçe: dil değişince karşılığı olmadığı için ana sayfaya gider
+            if (currentPath.indexOf('/rehber') !== -1) { window.location.href = '/' + nextLang + '/'; return; }
             const newPath = currentPath.replace(`/${currentLang}`, `/${nextLang}`);
             window.location.href = newPath;
         }

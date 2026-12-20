@@ -1,9 +1,12 @@
-from flask import Flask, render_template, jsonify, request, redirect, Response
+from flask import Flask, render_template, jsonify, request, redirect, Response, abort
 from flask_compress import Compress
 from urllib.parse import urlparse
 from coin_icons import ICON_SVGS
+from guides import GUIDES
 import requests
 import os
+import re
+import json
 import time
 import threading
 from datetime import datetime, timedelta, timezone
@@ -792,6 +795,71 @@ def news_removed(lang):
     return redirect(f'/{target}/', code=301)
 
 
+# ---------------------------------------------------------------------------
+# REHBER (içerik) SAYFALARI: içerikler guides.py'de. Yalnızca Türkçe yazıldığı için /en/rehber adresleri
+# Türkçe karşılığına yönlendirilir ve bu sayfalarda yanlış bir İngilizce hreflang bildirimi yapılmaz.
+# ---------------------------------------------------------------------------
+GUIDES_BY_SLUG = {g['slug']: g for g in GUIDES}
+TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+
+
+def _tr_date(iso):
+    year, month, day = (int(x) for x in iso.split('-'))
+    return f"{day} {TR_MONTHS[month - 1]} {year}"
+
+
+def _plain_text(html):
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html)).strip()
+
+
+def _guide_minutes(guide):
+    text = _plain_text(guide['body']) + ' ' + ' '.join(q + ' ' + _plain_text(a) for q, a in guide.get('faq', []))
+    return max(1, round(len(text.split()) / 200))
+
+
+def _guide_jsonld(guide, url):
+    """Arama motorları için Article ve (varsa) FAQPage yapılandırılmış verisi."""
+    blocks = [{
+        "@context": "https://schema.org", "@type": "Article", "headline": guide['title'], "description": guide['description'],
+        "inLanguage": "tr", "datePublished": guide['published'], "dateModified": guide['updated'], "mainEntityOfPage": url,
+        "author": {"@type": "Organization", "name": "KryptoPanel"}, "publisher": {"@type": "Organization", "name": "KryptoPanel"},
+    }]
+    if guide.get('faq'):
+        blocks.append({
+            "@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": _plain_text(a)}} for q, a in guide['faq']],
+        })
+    return [json.dumps(b, ensure_ascii=False) for b in blocks]
+
+
+@app.route('/tr/rehber')
+def guides_index():
+    guides = [dict(g, minutes=_guide_minutes(g)) for g in GUIDES]
+    return render_template('guides_index.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'], tr_only=True, guides=guides)
+
+
+@app.route('/tr/rehber/<slug>')
+def guide_page(slug):
+    guide = GUIDES_BY_SLUG.get(slug)
+    if guide is None:
+        abort(404)
+    toc = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', guide['body'])
+    if guide.get('faq'):
+        toc.append(('sss', 'Sık sorulan sorular'))
+    url = request.url_root.rstrip('/') + request.path
+    return render_template(
+        'guide.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'], tr_only=True, guide=guide, toc=toc,
+        minutes=_guide_minutes(guide), updated_human=_tr_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url),
+        related=[GUIDES_BY_SLUG[s] for s in guide.get('related', []) if s in GUIDES_BY_SLUG],
+    )
+
+
+@app.route('/en/rehber', defaults={'slug': None})
+@app.route('/en/rehber/<slug>')
+def guide_en_redirect(slug):
+    return redirect('/tr/rehber' + (f'/{slug}' if slug else ''), code=301)
+
+
 @app.route('/<lang>/about')
 def about(lang):
     if lang not in SUPPORTED_LANGS:
@@ -958,12 +1026,18 @@ def sitemap():
                 xml += f'    <xhtml:link rel="alternate" hreflang="{alt_lang}" href="{alt_loc}"/>\n'
             xml += '  </url>\n'
 
+    # Rehber sayfaları yalnızca Türkçe: tek adres, hreflang karşılığı yok
+    xml += f'  <url>\n    <loc>{request.url_root}tr/rehber</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n'
+    for g in GUIDES:
+        xml += (f'  <url>\n    <loc>{request.url_root}tr/rehber/{g["slug"]}</loc>\n    <lastmod>{g["updated"]}</lastmod>\n'
+                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n')
+
     xml += '</urlset>'
     return Response(xml, mimetype='application/xml')
 
 
 # Neredeyse hiç değişmeyen yasal sayfalar tarayıcıda 1 saat önbelleğe alınır (fiyat sayfalarına dokunulmaz)
-CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact'}
+CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact', 'guides_index', 'guide_page'}
 
 
 @app.after_request
