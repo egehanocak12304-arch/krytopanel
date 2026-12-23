@@ -9,83 +9,140 @@
 
 {% block extra_css %}
 <style>
-    .converter-page-grid {
-        display: grid;
-        grid-template-columns: 420px 1fr;
-        gap: 25px;
-        align-items: start;
-    }
-
-    .converter-header {
-        margin-bottom: 25px;
-    }
-    .converter-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
-    .converter-header p { font-size: 0.85rem; color: var(--text-muted); }
-
     .quick-cards-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 15px;
-        margin-bottom: 20px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
     }
+
     .quick-pair-card {
-        background: var(--bg-card);
+        background-color: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
-        padding: 16px 20px;
+        border-radius: var(--radius-md);
+        padding: 16px 18px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        transition: all 0.3s;
+        transition: border-color 120ms ease-out;
     }
-    .quick-pair-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-    .pair-symbols { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
-    .pair-rate { text-align: right; }
-    .pair-rate strong { display: block; font-size: 1.05rem; font-weight: 800; color: var(--primary-blue); }
-    .pair-rate span { font-size: 0.75rem; color: var(--text-muted); }
+
+    .quick-pair-card:hover {
+        border-color: var(--amber-dark);
+    }
+
+    .pair-symbols {
+        font-weight: 700;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-main);
+    }
+
+    .pair-symbols img {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+    }
+
+    .pair-rate {
+        text-align: right;
+    }
+
+    .pair-rate strong {
+        display: block;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .pair-rate span {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+
+    .converter-page-grid {
+        display: grid;
+        grid-template-columns: 420px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
 
     .conversion-flow-box {
-        background: var(--stat-box-bg);
+        background-color: var(--bg-tint);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
-        padding: 20px;
+        border-radius: var(--radius-md);
+        padding: 28px 24px;
         text-align: center;
-        margin-top: 15px;
-    }
-    .flow-value-large {
-        font-size: 1.6rem;
-        font-weight: 800;
-        color: var(--primary-blue);
-        margin: 8px 0;
-    }
-    .swap-icon-divider {
-        margin: 12px 0;
-        color: var(--text-muted);
-        font-size: 1.2rem;
     }
 
-    /* MOBİL */
-    @media (max-width: 900px) { .converter-page-grid { grid-template-columns: 1fr; } }
+    .flow-caption {
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .flow-value-large {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-main);
+        margin: 8px 0;
+        word-break: break-word;
+    }
+
+    .swap-icon-divider {
+        margin: 14px 0;
+        color: var(--amber-dark);
+        font-size: 16px;
+    }
+
+    .flow-secondary {
+        margin-top: 10px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+
+    @media (max-width: 1024px) {
+        .quick-cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+        .converter-page-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 640px) {
-        .converter-header h1 { font-size: 1.3rem; }
-        .flow-value-large { font-size: 1.3rem; word-break: break-word; }
+        .quick-cards-grid { grid-template-columns: 1fr; }
+        .flow-value-large { font-size: 22px; }
     }
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="converter-header">
-    <!-- Sayfada tek h1: SEO açısından ana başlık burası -->
-    <h1>{{ t.converter_heading }}</h1>
-    <p>{{ t.converter_subheading }}</p>
-    {% include '_price_status.html' %}
-</div>
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <span class="subpage-eyebrow">{{ 'ANLIK KUR HESAPLAYICI' if lang == 'tr' else 'SPOT RATE CALCULATOR' }}</span>
+        <h1>{{ t.converter_heading }}</h1>
+        <p>{{ t.converter_subheading }}</p>
+        {% include '_price_status.html' %}
+    </div>
+</section>
+{% endblock %}
 
-<!-- POPÜLER PARİTELER KOŞU BANDI / KARTLARI -->
+{% block content %}
 <div class="quick-cards-grid">
     <div class="quick-pair-card">
         <div class="pair-symbols">
-            <i class="fa-solid fa-coins" style="color: #f7931a;"></i> BTC / USD
+            <img src="/icons/btc.svg" alt="BTC" width="22" height="22"> BTC / USD
         </div>
         <div class="pair-rate">
             <strong>${{ crypto_data['bitcoin'].usd | format_price }}</strong>
@@ -94,7 +151,7 @@
     </div>
     <div class="quick-pair-card">
         <div class="pair-symbols">
-            <i class="fa-solid fa-coins" style="color: #627eea;"></i> ETH / USD
+            <img src="/icons/eth.svg" alt="ETH" width="22" height="22"> ETH / USD
         </div>
         <div class="pair-rate">
             <strong>${{ crypto_data['ethereum'].usd | format_price }}</strong>
@@ -103,7 +160,7 @@
     </div>
     <div class="quick-pair-card">
         <div class="pair-symbols">
-            <i class="fa-solid fa-coins" style="color: #10b981;"></i> BTC / TRY
+            <img src="/icons/btc.svg" alt="BTC" width="22" height="22"> BTC / TRY
         </div>
         <div class="pair-rate">
             <strong>₺{{ crypto_data['bitcoin'].try | format_price }}</strong>
@@ -112,7 +169,7 @@
     </div>
     <div class="quick-pair-card">
         <div class="pair-symbols">
-            <i class="fa-solid fa-coins" style="color: #14f195;"></i> SOL / USD
+            <img src="/icons/sol.svg" alt="SOL" width="22" height="22"> SOL / USD
         </div>
         <div class="pair-rate">
             <strong>${{ crypto_data['solana'].usd | format_price }}</strong>
@@ -122,10 +179,10 @@
 </div>
 
 <div class="converter-page-grid">
-    <!-- DÖNÜŞTÜRÜCÜ FORM KARTI -->
     <div class="card">
         <div class="card-title">
-            <i class="fa-solid fa-arrows-rotate"></i> <span>{{ t.title_converter_form }}</span>
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+            <span>{{ t.title_converter_form }}</span>
         </div>
 
         <form id="page-converter-form" onsubmit="event.preventDefault();">
@@ -156,31 +213,31 @@
                 </select>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 0;">
                 <label for="page_amount">{{ t.label_amount }}</label>
-                <input type="number" step="any" id="page_amount" class="form-control" placeholder="{{ t.placeholder_amount }}" value="1" oninput="runPageConverter()">
+                <input type="number" step="any" id="page_amount" class="form-control mono" placeholder="{{ t.placeholder_amount }}" value="1" oninput="runPageConverter()">
             </div>
         </form>
     </div>
 
-    <!-- SAĞ CANLI DÖNÜŞÜM ÖZET KARTI -->
     <div class="card">
         <div class="card-title">
-            <i class="fa-solid fa-receipt"></i> <span>{{ t.title_conversion_summary }}</span>
+            <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+            <span>{{ t.title_conversion_summary }}</span>
         </div>
 
         <div class="conversion-flow-box">
-            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ t.lbl_you_pay }}</span>
+            <span class="flow-caption">{{ t.lbl_you_pay }}</span>
             <div id="flow-source-val" class="flow-value-large">1 BTC</div>
 
             <div class="swap-icon-divider">
-                <i class="fa-solid fa-arrow-down-long"></i>
+                <i class="fa-solid fa-arrow-down-long" aria-hidden="true"></i>
             </div>
 
-            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ t.lbl_you_get }}</span>
+            <span class="flow-caption">{{ t.lbl_you_get }}</span>
             <div id="flow-target-val" class="flow-value-large" style="color: var(--green-up);">$0.00</div>
 
-            <div id="flow-secondary-val" style="margin-top: 10px; font-weight: 600; color: var(--text-muted); font-size: 0.9rem;">₺0.00</div>
+            <div id="flow-secondary-val" class="flow-secondary">₺0.00</div>
         </div>
     </div>
 </div>
@@ -188,10 +245,6 @@
 
 {% block extra_js %}
 <script>
-    // NOT: Eski i18nData / applyLanguage çağrıları kaldırıldı.
-    // Bu sayfadaki tüm metinler artık sunucu tarafında {{ t.xxx }} ile
-    // doğrudan doğru dilde render ediliyor - client-side çeviriye gerek yok.
-
     const jsonPricesRaw = document.createElement('div');
     jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
     let cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
@@ -206,8 +259,7 @@
 
     function handleConverterTypeChange() {
         const type = document.getElementById('page_calc_type').value;
-        const targetGroup = document.getElementById('page_target_coin_group');
-        targetGroup.style.display = (type === 'crypto_to_crypto') ? 'block' : 'none';
+        document.getElementById('page_target_coin_group').style.display = (type === 'crypto_to_crypto') ? 'block' : 'none';
         runPageConverter();
     }
 

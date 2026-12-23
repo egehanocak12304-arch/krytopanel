@@ -51,6 +51,23 @@ def format_price(value):
 
     return f"{value:,.{decimals}f}"
 
+
+@app.template_filter('format_compact')
+def format_compact(value):
+    """Büyük piyasa sayılarını kısa editoryal biçime çevirir (örn. 2.48T, 84.2B, 420.5M)."""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return "0"
+    abs_num = abs(num)
+    if abs_num >= 1_000_000_000_000:
+        return f"{num / 1_000_000_000_000:.2f}T"
+    if abs_num >= 1_000_000_000:
+        return f"{num / 1_000_000_000:.1f}B"
+    if abs_num >= 1_000_000:
+        return f"{num / 1_000_000:.1f}M"
+    return f"{num:,.0f}"
+
 # NOT: CoinMarketCap gibi bazı ücretsiz API'ler, User-Agent başlığı olmayan
 # istekleri (özellikle Render/Heroku gibi paylaşılan bulut IP'lerinden
 # gelenleri) şüpheli/bot trafiği sayıp engelleyebiliyor. Bu yüzden tüm
@@ -178,16 +195,28 @@ TRANSLATIONS = {
         'dashboard_heading': 'Canlı Kripto Piyasası Dashboard',
         'dashboard_subheading': 'Bitcoin, Ethereum ve tüm altcoinler için anlık fiyat, grafik ve piyasa özeti tek ekranda.',
         'title_radar': 'Piyasa Radarı',
-        'tab_gainers': '🚀 Yükselenler',
-        'tab_losers': '🔻 Düşenler',
-        'tab_trending': '✨ Trend',
-        'title_snapshot': 'Piyasa Özeti (Snapshot)',
+        'market_radar_sub': 'En likit paritelerde 24 saatlik spot momentum',
+        'tab_gainers': 'Yükselenler',
+        'tab_losers': 'Düşenler',
+        'tab_trending': 'Trend',
+        'title_snapshot': 'Piyasa Duyarlılığı ve Özeti',
+        'snapshot_sub': 'Bileşik endeks, dominans ve likidite akışı',
         'lbl_fear_greed': 'Korku & Açgözlülük',
         'val_greed': '68 (Açgözlü)',
-        'lbl_btc_dominance': 'BTC Liderliği (Dominans)',
-        'lbl_eth_dominance': 'ETH Liderliği (Dominans)',
-        'lbl_market_status': 'Piyasa Hacim Durumu',
+        'lbl_btc_dominance': 'BTC Dominansı',
+        'lbl_eth_dominance': 'ETH Dominansı',
+        'lbl_market_dominance': 'Piyasa Dominansı',
+        'lbl_others': 'Diğerleri',
+        'lbl_market_status': 'Piyasa Hacim Aktivitesi',
         'val_active': 'Yüksek Hacim',
+        'quick_converter_title': 'Hızlı Dönüştürücü',
+        'quick_converter_sub': 'Anlık USD veya TRY spot karşılığı',
+        'quick_converter_amount_lbl': 'Miktar ve Varlık',
+        'quick_converter_est_lbl': 'Tahmini Değer',
+        'open_full_converter': 'Tam Dönüştürücüyü Aç',
+        'tools_eyebrow': 'ARAÇLAR VE KAYNAKLAR',
+        'tools_heading': 'Hesapla, Karşılaştır ve Öğren',
+        'footer_tagline': 'Bağımsız kripto piyasa verileri, hesaplama araçları ve editoryal rehberler.',
         'chart_trend_24h': 'Son 24 Saatlik Trend',
         'chart_trend_days_template': 'Son {days} Günlük Trend',
         'footer_about': 'Hakkımızda',
@@ -287,16 +316,28 @@ TRANSLATIONS = {
         'dashboard_heading': 'Live Crypto Market Dashboard',
         'dashboard_subheading': 'Real-time prices, charts and market overview for Bitcoin, Ethereum and all altcoins in one screen.',
         'title_radar': 'Market Radar',
-        'tab_gainers': '🚀 Top Gainers',
-        'tab_losers': '🔻 Top Losers',
-        'tab_trending': '✨ Trending',
-        'title_snapshot': 'Market Snapshot',
+        'market_radar_sub': '24-hour spot momentum across top liquid pairs',
+        'tab_gainers': 'Top Gainers',
+        'tab_losers': 'Top Losers',
+        'tab_trending': 'Trending',
+        'title_snapshot': 'Market Sentiment & Snapshot',
+        'snapshot_sub': 'Composite index, dominance & liquidity flow',
         'lbl_fear_greed': 'Fear & Greed',
         'val_greed': '68 (Greed)',
         'lbl_btc_dominance': 'BTC Dominance',
         'lbl_eth_dominance': 'ETH Dominance',
-        'lbl_market_status': 'Market Volume Status',
+        'lbl_market_dominance': 'Market Dominance',
+        'lbl_others': 'Others',
+        'lbl_market_status': 'Market Volume Activity',
         'val_active': 'High Volume',
+        'quick_converter_title': 'Quick Converter',
+        'quick_converter_sub': 'Instant spot rate to USD or TRY',
+        'quick_converter_amount_lbl': 'Amount & Asset',
+        'quick_converter_est_lbl': 'Estimated Value',
+        'open_full_converter': 'Open Full Converter',
+        'tools_eyebrow': 'TOOLS & RESOURCES',
+        'tools_heading': 'Calculate, Compare & Learn',
+        'footer_tagline': 'Independent market telemetry, calculators, and editorial research.',
         'chart_trend_24h': 'Last 24 Hours Trend',
         'chart_trend_days_template': 'Last {days} Days Trend',
         'footer_about': 'About Us',
@@ -693,14 +734,21 @@ def inject_price_status():
     """
     ts = price_cache.get('ts')
     lang = (request.view_args or {}).get('lang', 'tr')
+    ribbon_global = global_cache.get('data')
     if not ts:
-        return {'price_status': {'known': False, 'stale': True, 'time': '', 'age_minutes': 0}}
+        return {
+            'price_status': {'known': False, 'stale': True, 'time': '', 'age_minutes': 0},
+            'ribbon_global': ribbon_global,
+        }
     age = max(0, time.time() - ts)
     if lang == 'en':
         stamp = datetime.fromtimestamp(ts, timezone.utc).strftime('%H:%M') + ' UTC'
     else:
         stamp = datetime.fromtimestamp(ts, TURKEY_TZ).strftime('%H:%M')
-    return {'price_status': {'known': True, 'stale': age > PRICE_STALE_SECONDS, 'time': stamp, 'age_minutes': int(age // 60)}}
+    return {
+        'price_status': {'known': True, 'stale': age > PRICE_STALE_SECONDS, 'time': stamp, 'age_minutes': int(age // 60)},
+        'ribbon_global': ribbon_global,
+    }
 
 
 @app.route('/')

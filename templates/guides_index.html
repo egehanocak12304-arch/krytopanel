@@ -9,31 +9,102 @@
 
 {% block extra_css %}
 <style>
-    .guides-header { margin-bottom: 22px; }
-    .guides-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
-    .guides-header p { font-size: 0.9rem; color: var(--text-muted); max-width: 640px; line-height: 1.6; }
-    .guides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-    .guide-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--text-main); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 20px; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
-    .guide-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); border-color: var(--primary-blue); }
-    .guide-card h2 { font-size: 1.05rem; font-weight: 800; line-height: 1.4; }
-    .guide-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; flex-grow: 1; }
-    .guide-card-meta { font-size: 0.75rem; color: var(--primary-blue); font-weight: 700; }
-    @media (max-width: 640px) { .guides-grid { grid-template-columns: 1fr; } }
+    .guides-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 20px;
+    }
+
+    .guide-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+        text-decoration: none;
+        color: var(--text-main);
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 24px;
+        transition: border-color 120ms ease-out;
+    }
+
+    .guide-card:hover {
+        border-color: var(--amber-dark);
+    }
+
+    .guide-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .guide-card-num {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .guide-card-time {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-muted);
+    }
+
+    .guide-card h2 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        line-height: 1.35;
+        margin-bottom: 8px;
+    }
+
+    .guide-card p {
+        font-size: 13.5px;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    .guide-card-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent-link);
+    }
+
+    @media (max-width: 640px) {
+        .guides-grid { grid-template-columns: 1fr; }
+    }
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="guides-header">
-    <h1>Kripto Rehberi</h1>
-    <p>Kripto para dünyasındaki temel kavramları ve KryptoPanel araçlarının nasıl kullanılacağını sade bir dille anlatan rehberler. İçerikler bilgilendirme amaçlıdır, yatırım tavsiyesi içermez.</p>
-</div>
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <span class="subpage-eyebrow">EDİTORYAL REHBERLER</span>
+        <h1>Kripto Rehberi</h1>
+        <p>Kripto para dünyasındaki temel kavramları ve KryptoPanel araçlarının nasıl kullanılacağını sade bir dille anlatan rehberler. İçerikler bilgilendirme amaçlıdır, yatırım tavsiyesi içermez.</p>
+    </div>
+</section>
+{% endblock %}
 
+{% block content %}
 <div class="guides-grid">
     {% for g in guides %}
     <a class="guide-card" href="/tr/rehber/{{ g.slug }}">
-        <h2>{{ g.title }}</h2>
-        <p>{{ g.description }}</p>
-        <span class="guide-card-meta">{{ g.minutes }} dk okuma · Rehberi oku →</span>
+        <div>
+            <div class="guide-card-top">
+                <span class="guide-card-num">{{ "%02d"|format(loop.index) }}</span>
+                <span class="guide-card-time">{{ g.minutes }} dk okuma</span>
+            </div>
+            <h2>{{ g.title }}</h2>
+            <p>{{ g.description }}</p>
+        </div>
+        <span class="guide-card-cta">Rehberi oku <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
     </a>
     {% endfor %}
 </div>

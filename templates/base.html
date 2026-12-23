@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b132b">
+    <meta name="theme-color" content="#0D1015">
 
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4409199669777905"
          crossorigin="anonymous"></script>
 
-    <!-- Favicon: navbar logosuyla aynı tasarım (mavi degrade + grafik çizgisi) -->
+    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 
     <title>{% block title %}{{ t.meta_title }}{% endblock %}</title>
@@ -17,10 +17,10 @@
     <meta name="robots" content="index, follow">
     <meta name="author" content="KryptoPanel">
 
-    <!-- Canonical: query string'siz, dil-öneki dahil temiz path -->
+    <!-- Canonical -->
     <link rel="canonical" href="{{ request.url_root }}{{ lang }}{{ request.path[3:] }}">
 
-    <!-- Hreflang: her iki dil versiyonu birbirine doğru şekilde işaret ediyor -->
+    <!-- Hreflang -->
     {% if not tr_only %}
     <link rel="alternate" hreflang="tr" href="{{ request.url_root }}tr{{ request.path[3:] }}" />
     <link rel="alternate" hreflang="en" href="{{ request.url_root }}en{{ request.path[3:] }}" />
@@ -39,272 +39,156 @@
     <meta name="twitter:description" content="{% block twitter_description %}{{ t.meta_description }}{% endblock %}">
     <meta name="twitter:image" content="{{ request.url_root }}static/og-image.jpg">
 
-    <!-- Font bağlantıları için preconnect: yükleme gecikmesini azaltır -->
+    <!-- Typography: Plus Jakarta Sans + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- FontAwesome: sayfanın çizilmesini ENGELLEMEZ (preload + yüklenince stylesheet'e çevrilir) -->
+    <!-- FontAwesome (non-blocking) -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
-    <!-- NOT: Chart.js artık burada DEĞİL; sadece grafik kullanan sayfalarda (index.html, dca.html) yüklenir. -->
+    <!-- Editorial Fintech Design System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 
-    <style>
-        /* AÇIK TEMA TEMA DEĞİŞKENLERİ */
-        :root {
-            --bg-body: #f4f6f9;
-            --bg-card: #ffffff;
-            --border-color: #e5e7eb;
-            --text-main: #111827;
-            --text-muted: #6b7280;
-            --primary-blue: #1b64f2;
-            --primary-blue-hover: #1451c9;
-            --green-up: #10b981;
-            --red-down: #ef4444;
-            --header-bg: #0b132b;
-            --input-bg: #fafafa;
-            --stat-box-bg: #f9fafb;
-            --time-btn-bg: #f3f4f6;
-        }
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            var saved = localStorage.getItem('app_theme');
+            if (saved === 'dark' || saved === 'light') {
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+        })();
+    </script>
 
-        /* KARANLIK TEMA (DARK MODE) DEĞİŞKENLERİ */
-        [data-theme="dark"] {
-            --bg-body: #0b0f19;
-            --bg-card: #151c2c;
-            --border-color: #2a3447;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --primary-blue: #3b82f6;
-            --primary-blue-hover: #2563eb;
-            --header-bg: #070a13;
-            --input-bg: #1e293b;
-            --stat-box-bg: #1e293b;
-            --time-btn-bg: #1e293b;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-        body { background-color: var(--bg-body); color: var(--text-main); font-size: 14px; padding-bottom: 40px; transition: background-color 0.3s, color 0.3s; }
-
-        /* NAVBAR */
-        .navbar {
-            background-color: var(--header-bg);
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 30px;
-            height: 68px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.12);
-            transition: background-color 0.3s;
-        }
-        .nav-left { display: flex; align-items: center; gap: 35px; }
-
-        .logo-wrapper { display: flex; align-items: center; gap: 10px; text-decoration: none; transition: transform 0.2s ease; }
-        .logo-wrapper:hover { transform: scale(1.02); }
-        .logo-icon-box {
-            width: 38px; height: 38px;
-            background: linear-gradient(135deg, #1b64f2 0%, #3b82f6 100%);
-            border-radius: 10px; display: flex; align-items: center; justify-content: center;
-            color: #ffffff; font-size: 1.2rem; box-shadow: 0 0 12px rgba(27, 100, 242, 0.5);
-        }
-        .logo-text { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.5px; color: #ffffff; }
-        .logo-text span {
-            background: linear-gradient(90deg, #60a5fa, #3b82f6);
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .nav-links { display: flex; gap: 20px; list-style: none; }
-        .nav-links a { color: #9ca3af; text-decoration: none; font-weight: 500; font-size: 0.9rem; transition: color 0.2s; }
-        .nav-links a:hover, .nav-links a.active { color: #ffffff; }
-        .nav-links a.active { border-bottom: 2px solid var(--primary-blue); padding-bottom: 22px; color: #ffffff; }
-
-        .nav-right { display: flex; align-items: center; gap: 12px; }
-
-        /* ÖZGÜN TEMA ANAHTARI (PILL SWITCH) */
-        .theme-pill-toggle {
-            display: flex; align-items: center;
-            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 30px; padding: 3px; cursor: pointer; position: relative;
-            user-select: none; width: 76px; height: 32px; transition: all 0.3s ease;
-        }
-        .theme-pill-toggle:hover { border-color: var(--primary-blue); }
-        .theme-slider-thumb {
-            position: absolute; top: 3px; left: 3px; width: 26px; height: 24px;
-            background: linear-gradient(135deg, #1b64f2, #3b82f6); border-radius: 20px;
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-        }
-        [data-theme="dark"] .theme-slider-thumb { transform: translateX(42px); background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-
-        .theme-icons-wrapper { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 7px; z-index: 1; font-size: 0.75rem; color: #9ca3af; }
-        .theme-icons-wrapper i { transition: color 0.3s; }
-        .theme-icons-wrapper i.active-icon { color: #ffffff; }
-
-        .lang-switch-btn {
-            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #ffffff; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;
-            font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
-        }
-        .lang-switch-btn:hover { background: rgba(255, 255, 255, 0.2); border-color: var(--primary-blue); }
-
-        .timer-badge {
-            display: flex; align-items: center; gap: 6px;
-            background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 5px 12px; border-radius: 20px; color: #d1d5db; font-size: 0.78rem; font-weight: 500;
-        }
-        .timer-badge i { color: #60a5fa; }
-        .timer-badge span.countdown-val { color: #ffffff; font-weight: 700; font-family: monospace; font-size: 0.85rem; }
-
-        .container { max-width: 1400px; margin: 25px auto; padding: 0 20px; }
-
-        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; transition: all 0.3s; }
-        .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
-        .card-title i { color: var(--primary-blue); }
-
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
-        .form-control, .form-select {
-            width: 100%; padding: 10px 12px; border: 1px solid var(--border-color);
-            border-radius: 8px; font-size: 0.85rem; color: var(--text-main); background-color: var(--input-bg); outline: none; transition: all 0.3s;
-        }
-        .form-control:focus, .form-select:focus { border-color: var(--primary-blue); }
-
-        .btn-primary {
-            width: 100%; background-color: var(--primary-blue); color: #ffffff;
-            border: none; padding: 11px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;
-        }
-        .btn-primary:hover { background-color: var(--primary-blue-hover); }
-
-        footer { text-align: center; margin-top: 40px; color: var(--text-muted); font-size: 0.8rem; }
-        .footer-links { margin-bottom: 8px; }
-        .footer-links a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
-        .footer-links a:hover { color: var(--primary-blue); }
-        .footer-dot { margin: 0 8px; color: var(--border-color); }
-        .footer-credit { margin-bottom: 6px; font-size: 0.75rem; }
-        .footer-credit a { color: var(--text-muted); font-weight: 600; text-decoration: underline; transition: color 0.2s; }
-        .footer-credit a:hover { color: var(--primary-blue); }
-    
-        /* İkon yazı tipi geç yüklenirse sayfa kaymasın diye ikonlara yer ayrılır */
-        .fa-solid, .fa-regular, .fa-brands { display: inline-block; min-width: 1em; text-align: center; }
-
-        .guide-hint { font-size: 0.8rem; color: var(--text-muted); margin: 6px 0 0; }
-        .guide-hint a { color: var(--primary-blue); font-weight: 600; text-decoration: none; }
-
-        /* Fiyat tazelik etiketi (_price_status.html) */
-        .price-status { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 0.78rem; color: var(--text-muted); }
-        .price-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-up); flex-shrink: 0; }
-        .price-status.warn { display: block; color: #b45309; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 8px 12px; line-height: 1.5; }
-        [data-theme="dark"] .price-status.warn { color: #fbbf24; }
-
-        /* ===== MOBİL UYUMLULUK ===== */
-        /* Üst menü masaüstünde ~1060px yer istiyor; bu genişliğin altında iki satıra bölünür:
-           1. satır: logo + sağ kontroller, 2. satır: yatay kaydırılabilir menü linkleri */
-        @media (max-width: 1100px) {
-            .navbar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "logo right" "links links"; height: auto; padding: 10px 16px 0; row-gap: 6px; }
-            .nav-left { display: contents; }
-            .logo-wrapper { grid-area: logo; }
-            .nav-right { grid-area: right; gap: 8px; }
-            .nav-links { grid-area: links; gap: 22px; overflow-x: auto; white-space: nowrap; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-            .nav-links::-webkit-scrollbar { display: none; }
-            .nav-links li { flex: 0 0 auto; }
-            .nav-links a { display: inline-block; padding: 8px 0 10px; }
-            .nav-links a.active { padding-bottom: 8px; }
-        }
-        @media (max-width: 900px) {
-            .container { padding: 0 12px; margin: 16px auto; }
-        }
-        @media (max-width: 700px) {
-            .timer-badge { display: none; }
-        }
-        @media (max-width: 640px) {
-            .card { padding: 16px; }
-            .logo-text { font-size: 1.2rem; }
-            .lang-switch-btn { min-height: 34px; }
-            footer { margin-top: 28px; }
-        }
-</style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
 
-    <!-- DİNAMİK FLASK ROUTE NAVBAR -->
-    <nav class="navbar">
-        <div class="nav-left">
-            <a href="/{{ lang }}/" class="logo-wrapper">
-                <div class="logo-icon-box">
-                    <i class="fa-solid fa-chart-line"></i>
-                </div>
-                <div class="logo-text">
-                    Krypto<span>Panel</span>
-                </div>
-            </a>
-            <ul class="nav-links">
-                <li><a href="/{{ lang }}/" class="{% if active_page == 'dashboard' %}active{% endif %}">{{ t.menu_dashboard }}</a></li>
-                <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>
-                <li><a href="/{{ lang }}/dca" class="{% if active_page == 'dca' %}active{% endif %}">{{ t.menu_dca }}</a></li>
-                <li><a href="/{{ lang }}/converter" class="{% if active_page == 'converter' %}active{% endif %}">{{ t.menu_converter }}</a></li>
-                {% if lang == 'tr' %}<li><a href="/tr/rehber" class="{% if active_page == 'guide' %}active{% endif %}">Rehber</a></li>{% endif %}
-            </ul>
-        </div>
-        <div class="nav-right">
-            <!-- SAYAÇ ROZETLERİ -->
-            <div class="timer-badge" title="Fiyatların yenilenmesine kalan süre">
-                <i class="fa-solid fa-rotate"></i>
-                <span>{{ t.timer_prices }}</span>
-                <span id="priceTimer" class="countdown-val">05:00</span>
-            </div>
+    {% set _g = global_data if global_data is defined and global_data else ribbon_global %}
 
-            <div class="timer-badge" title="Grafiklerin yenilenmesine kalan süre">
-                <i class="fa-solid fa-chart-simple"></i>
-                <span>{{ t.timer_chart }}</span>
-                <span id="chartTimer" class="countdown-val">15:00</span>
-            </div>
-
-            <!-- TEMA DEĞİŞTİRİCİ -->
-            <div class="theme-pill-toggle" onclick="toggleTheme()" title="Temayı Değiştir">
-                <div class="theme-slider-thumb"></div>
-                <div class="theme-icons-wrapper">
-                    <i class="fa-solid fa-sun" id="iconSun"></i>
-                    <i class="fa-solid fa-moon" id="iconMoon"></i>
-                </div>
-            </div>
-
-            <!-- DİL SEÇİCİ: artık URL'i değiştirip sayfayı sunucudan yeniden yüklüyor -->
-            <button type="button" class="lang-switch-btn" onclick="toggleLanguage()">
-                <i class="fa-solid fa-globe"></i>
-                <span id="langLabel">{{ 'EN' if lang == 'tr' else 'TR' }}</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- SAYFAYA ÖZEL İÇERİK BURAYA GELECEK -->
-    <div class="container">
-        {% block content %}{% endblock %}
-
-        <footer>
-            <div class="footer-links">
-                {% if lang == 'tr' %}<a href="/tr/rehber">Rehber</a>
-                <span class="footer-dot">·</span>
+    <!-- 1. SLIM LIVE MARKET RIBBON (#080A0E) -->
+    <div class="market-ribbon">
+        <div class="shell-inner ribbon-inner">
+            <div class="ribbon-metrics">
+                {% if _g and _g.total_market_cap %}
+                <span class="ribbon-item">
+                    <span class="ribbon-label">{{ t.global_market_cap }}:</span>
+                    <span class="ribbon-val">${{ _g.total_market_cap | format_compact }}</span>
+                </span>
+                <span class="ribbon-sep" aria-hidden="true">|</span>
+                <span class="ribbon-item">
+                    <span class="ribbon-label">{{ t.global_volume }}:</span>
+                    <span class="ribbon-val">${{ _g.total_volume | format_compact }}</span>
+                </span>
+                <span class="ribbon-sep" aria-hidden="true">|</span>
+                <span class="ribbon-item">
+                    <span class="ribbon-label">BTC Dom:</span>
+                    <span class="ribbon-val amber">{{ "%.1f"|format(_g.btc_dominance) }}%</span>
+                </span>
+                <span class="ribbon-sep" aria-hidden="true">|</span>
+                <span class="ribbon-item">
+                    <span class="ribbon-label">ETH Dom:</span>
+                    <span class="ribbon-val">{{ "%.1f"|format(_g.eth_dominance) }}%</span>
+                </span>
+                {% else %}
+                <span class="ribbon-item">
+                    <span class="live-dot"></span>
+                    <span class="ribbon-label">KryptoPanel</span>
+                    <span class="ribbon-val">USD / TRY</span>
+                </span>
                 {% endif %}
-                <a href="/{{ lang }}/about">{{ t.footer_about }}</a>
-                <span class="footer-dot">·</span>
-                <a href="/{{ lang }}/privacy">{{ t.footer_privacy }}</a>
-                <span class="footer-dot">·</span>
-                <a href="/{{ lang }}/risk-disclaimer">{{ t.footer_risk }}</a>
-                <span class="footer-dot">·</span>
-                <a href="/{{ lang }}/contact">{{ t.footer_contact }}</a>
             </div>
-            <div class="footer-credit">Data provided by <a href="https://coinmarketcap.com/" target="_blank" rel="noopener">CoinMarketCap</a></div>
-            <div>© 2026 KryptoPanel. <span>{{ t.footer_rights }}</span></div>
-        </footer>
+
+            <div class="ribbon-timers" title="{{ 'Fiyat ve grafik yenileme sayaçları' if lang == 'tr' else 'Live price and chart refresh timers' }}">
+                <span class="live-dot"></span>
+                <span>{{ t.timer_prices }} <span id="priceTimer" class="countdown-val">05:00</span></span>
+                <span>·</span>
+                <span>{{ t.timer_chart }} <span id="chartTimer" class="countdown-val">15:00</span></span>
+            </div>
+        </div>
     </div>
 
-    <!-- ORTAK JAVASCRIPT & SAYAÇ MOTORU -->
+    <!-- 2. INTEGRATED DARK NAVIGATION BAR (#0D1015) -->
+    <header class="site-header">
+        <div class="shell-inner nav-bar-inner">
+            <a href="/{{ lang }}/" class="brand-link" aria-label="KryptoPanel">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                    <rect x="2" y="2" width="24" height="24" rx="4" stroke="#F59E0B" stroke-width="2"></rect>
+                    <path d="M9 8V20M9 14L17 8M12.5 11.5L18.5 20" stroke="#F8FAFC" stroke-width="2.2" stroke-linecap="square"></path>
+                    <rect x="19" y="7" width="3" height="3" fill="#F59E0B"></rect>
+                </svg>
+                <span class="brand-wordmark">KryptoPanel</span>
+            </a>
+
+            <nav aria-label="{{ 'Ana menü' if lang == 'tr' else 'Primary navigation' }}">
+                <ul class="nav-links">
+                    <li><a href="/{{ lang }}/" class="{% if active_page == 'dashboard' %}active{% endif %}">{{ t.menu_dashboard }}</a></li>
+                    <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>
+                    <li><a href="/{{ lang }}/dca" class="{% if active_page == 'dca' %}active{% endif %}">{{ t.menu_dca }}</a></li>
+                    <li><a href="/{{ lang }}/converter" class="{% if active_page == 'converter' %}active{% endif %}">{{ t.menu_converter }}</a></li>
+                    {% if lang == 'tr' %}<li><a href="/tr/rehber" class="{% if active_page == 'guide' %}active{% endif %}">Rehber</a></li>{% endif %}
+                </ul>
+            </nav>
+
+            <div class="nav-controls">
+                <button type="button" class="nav-icon-btn" onclick="toggleTheme()" aria-label="{{ 'Temayı değiştir' if lang == 'tr' else 'Toggle color theme' }}" title="{{ 'Temayı değiştir' if lang == 'tr' else 'Toggle color theme' }}">
+                    <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
+                </button>
+                <button type="button" class="lang-pill-btn" onclick="toggleLanguage()" aria-label="{{ 'Dili değiştir' if lang == 'tr' else 'Switch language' }}">
+                    <span id="langLabel">{{ 'TR / EN' if lang == 'tr' else 'EN / TR' }}</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. FULL-BLEED DARK HERO / SUBPAGE BAND -->
+    {% block hero %}{% endblock %}
+
+    <!-- 4. MAIN EDITORIAL CONTENT -->
+    <main class="main-content">
+        <div class="editorial-body">
+            <div class="shell-inner">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </main>
+
+    <!-- 5. STRUCTURED DARK EDITORIAL FOOTER (#0D1015) -->
+    <footer class="site-footer">
+        <div class="shell-inner">
+            <div class="footer-top">
+                <div class="footer-brand-col">
+                    <a href="/{{ lang }}/" class="brand-link">
+                        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                            <rect x="2" y="2" width="24" height="24" rx="4" stroke="#F59E0B" stroke-width="2"></rect>
+                            <path d="M9 8V20M9 14L17 8M12.5 11.5L18.5 20" stroke="#F8FAFC" stroke-width="2.2" stroke-linecap="square"></path>
+                            <rect x="19" y="7" width="3" height="3" fill="#F59E0B"></rect>
+                        </svg>
+                        <span class="brand-wordmark" style="font-size: 16px;">KryptoPanel</span>
+                    </a>
+                    <p class="footer-tagline">{{ t.footer_tagline }}</p>
+                </div>
+
+                <div class="footer-links">
+                    {% if lang == 'tr' %}<a href="/tr/rehber">Rehber</a>{% endif %}
+                    <a href="/{{ lang }}/about">{{ t.footer_about }}</a>
+                    <a href="/{{ lang }}/privacy">{{ t.footer_privacy }}</a>
+                    <a href="/{{ lang }}/risk-disclaimer">{{ t.footer_risk }}</a>
+                    <a href="/{{ lang }}/contact">{{ t.footer_contact }}</a>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div>Data provided by <a href="https://coinmarketcap.com/" target="_blank" rel="noopener">CoinMarketCap</a></div>
+                <div class="mono">© 2026 KryptoPanel. {{ t.footer_rights }}</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SHARED THEME, LANGUAGE & TIMER ENGINE -->
     <script>
-        /* ================= TEMA MOTORU ================= */
         let currentTheme = localStorage.getItem('app_theme') || 'light';
 
         function applyTheme(theme) {
@@ -312,75 +196,76 @@
             localStorage.setItem('app_theme', theme);
             document.documentElement.setAttribute('data-theme', theme);
 
-            const iconSun = document.getElementById('iconSun');
-            const iconMoon = document.getElementById('iconMoon');
-
-            if (theme === 'dark') {
-                if (iconSun) iconSun.classList.remove('active-icon');
-                if (iconMoon) iconMoon.classList.add('active-icon');
-            } else {
-                if (iconSun) iconSun.classList.add('active-icon');
-                if (iconMoon) iconMoon.classList.remove('active-icon');
+            const icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
             }
 
             if (typeof updateChart === 'function' && typeof currentCoinId !== 'undefined') {
                 updateChart(currentCoinId, currentTimeframe);
             }
+            if (typeof runPageDcaCalculator === 'function') {
+                runPageDcaCalculator();
+            }
         }
 
         function toggleTheme() {
-            const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
-            applyTheme(nextTheme);
+            applyTheme(currentTheme === 'light' ? 'dark' : 'light');
         }
 
-        // Sayfa yüklenirken kayıtlı temayı uygula (dark mode flash'ını önler)
         applyTheme(currentTheme);
 
-        // Mobilde menü yatay kaydırılabilir; aktif sayfanın linki ekran dışında kalmasın
+        // Keep active mobile nav link in view
         const activeNavLink = document.querySelector('.nav-links a.active');
-        if (activeNavLink && activeNavLink.scrollIntoView) activeNavLink.scrollIntoView({ inline: 'center', block: 'nearest' });
+        if (activeNavLink && activeNavLink.scrollIntoView) {
+            activeNavLink.scrollIntoView({ inline: 'center', block: 'nearest' });
+        }
 
-        /* ================= DİL DEĞİŞTİRME: artık URL bazlı ================= */
-        // Eski sürüm sadece innerText değiştiriyordu; Google bunu asla göremiyordu.
-        // Artık dil, URL'in bir parçası (/tr/... veya /en/...) ve sunucu
-        // tarafında doğru dilde HTML render ediliyor.
         function toggleLanguage() {
             const currentPath = window.location.pathname;
             const currentLang = currentPath.startsWith('/en') ? 'en' : 'tr';
             const nextLang = currentLang === 'tr' ? 'en' : 'tr';
-            // Rehber sayfaları yalnızca Türkçe: dil değişince karşılığı olmadığı için ana sayfaya gider
-            if (currentPath.indexOf('/rehber') !== -1) { window.location.href = '/' + nextLang + '/'; return; }
-            const newPath = currentPath.replace(`/${currentLang}`, `/${nextLang}`);
-            window.location.href = newPath;
+            if (currentPath.indexOf('/rehber') !== -1) {
+                window.location.href = '/' + nextLang + '/';
+                return;
+            }
+            window.location.href = currentPath.replace('/' + currentLang, '/' + nextLang);
         }
 
-        /* ================= SAYAÇ MOTORU ================= */
-        // Yenileme aralığı (saniye). app.py'deki PRICE_CACHE_SECONDS ile aynı olmalı.
+        /* COUNTDOWN TIMER ENGINE */
         const PRICE_REFRESH_SECONDS = 300;
         const CHART_REFRESH_SECONDS = 900;
         let priceCountdown = parseInt(localStorage.getItem('app_price_timer')) || PRICE_REFRESH_SECONDS;
         let chartCountdown = parseInt(localStorage.getItem('app_chart_timer')) || CHART_REFRESH_SECONDS;
-        // Eski sürümden kalan geçersiz değerleri (örn. 300'den büyük) güvenli aralığa çek
         if (priceCountdown > PRICE_REFRESH_SECONDS) priceCountdown = PRICE_REFRESH_SECONDS;
         if (chartCountdown > CHART_REFRESH_SECONDS) chartCountdown = CHART_REFRESH_SECONDS;
+
         function formatMMSS(total) {
             const m = Math.floor(total / 60), s = total % 60;
             return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
         }
+
         function updateTimersDisplay() {
-            document.getElementById('priceTimer').innerText = formatMMSS(priceCountdown);
-            document.getElementById('chartTimer').innerText = formatMMSS(chartCountdown);
+            const pEl = document.getElementById('priceTimer');
+            const cEl = document.getElementById('chartTimer');
+            if (pEl) pEl.innerText = formatMMSS(priceCountdown);
+            if (cEl) cEl.innerText = formatMMSS(chartCountdown);
         }
+
+        updateTimersDisplay();
+
         setInterval(function() {
             priceCountdown--;
             chartCountdown--;
             if (priceCountdown <= 0) {
                 priceCountdown = PRICE_REFRESH_SECONDS;
-                if (typeof refreshLivePrices === "function") refreshLivePrices();
+                if (typeof refreshLivePrices === 'function') refreshLivePrices();
             }
             if (chartCountdown <= 0) {
                 chartCountdown = CHART_REFRESH_SECONDS;
-                if (typeof updateChart === "function" && typeof currentCoinId !== 'undefined') updateChart(currentCoinId, currentTimeframe);
+                if (typeof updateChart === 'function' && typeof currentCoinId !== 'undefined') {
+                    updateChart(currentCoinId, currentTimeframe);
+                }
             }
             localStorage.setItem('app_price_timer', priceCountdown);
             localStorage.setItem('app_chart_timer', chartCountdown);
@@ -388,14 +273,14 @@
         }, 1000);
     </script>
 
-    <!-- Organization schema: E-E-A-T için Google'a şirket kimliğini net gösterir -->
+    <!-- Organization schema -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "KryptoPanel",
       "url": "{{ request.url_root }}",
-      "logo": "{{ request.url_root }}static/logo.png",
+      "logo": "{{ request.url_root }}static/favicon.svg",
       "sameAs": []
     }
     </script>
@@ -413,7 +298,7 @@
       }
     }
     </script>
-    {% block extra_js %}{% endblock %}
 
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

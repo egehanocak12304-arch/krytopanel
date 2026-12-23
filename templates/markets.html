@@ -9,82 +9,96 @@
 
 {% block extra_css %}
 <style>
-    .markets-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 25px;
-        flex-wrap: wrap;
-        gap: 15px;
-    }
-    .markets-title h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
-    .markets-title p { font-size: 0.85rem; color: var(--text-muted); }
-
-    .table-controls {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-    }
     .search-box-wrapper {
         position: relative;
-        min-width: 260px;
+        min-width: 280px;
     }
     .search-box-wrapper i {
         position: absolute;
         left: 12px;
         top: 50%;
         transform: translateY(-50%);
-        color: var(--text-muted);
-        font-size: 0.85rem;
+        color: var(--obsidian-muted);
+        font-size: 13px;
     }
-    .search-input {
-        padding-left: 36px !important;
+    .hero-search-input {
+        width: 100%;
+        padding: 10px 14px 10px 36px;
+        background-color: var(--obsidian-surface);
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-sm);
+        color: var(--obsidian-text);
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        outline: none;
+        transition: border-color 120ms ease-out;
+    }
+    .hero-search-input::placeholder {
+        color: var(--obsidian-muted);
+    }
+    .hero-search-input:focus {
+        border-color: var(--amber);
     }
 
     .table-card {
-        background: var(--bg-card);
+        background-color: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         overflow: hidden;
-        transition: all 0.3s;
     }
+
     .markets-table {
         width: 100%;
         border-collapse: collapse;
         text-align: left;
     }
+
     .markets-table th {
-        background: var(--stat-box-bg);
-        padding: 14px 18px;
-        font-size: 0.8rem;
+        background-color: var(--bg-tint);
+        padding: 12px 18px;
+        font-size: 11px;
         font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--text-muted);
         border-bottom: 1px solid var(--border-color);
         cursor: pointer;
         user-select: none;
-    }
-    .markets-table th:hover { color: var(--primary-blue); }
-    .markets-table td {
-        padding: 16px 18px;
-        border-bottom: 1px solid var(--border-color);
-        font-size: 0.9rem;
-        vertical-align: middle;
-    }
-    .markets-table tbody tr {
-        transition: background-color 0.2s;
-    }
-    .markets-table tbody tr:hover {
-        background-color: var(--stat-box-bg);
+        white-space: nowrap;
+        transition: color 120ms ease-out;
     }
 
-    /* COIN CELL LINK STİLİ */
+    .markets-table th:hover {
+        color: var(--text-main);
+    }
+
+    .markets-table td {
+        padding: 15px 18px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .markets-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .markets-table tbody tr {
+        transition: background-color 120ms ease-out;
+    }
+
+    .markets-table tbody tr:hover {
+        background-color: var(--bg-tint);
+    }
+
     .coin-cell-link {
         text-decoration: none;
         color: inherit;
         display: inline-block;
     }
-    .coin-cell-link:hover .coin-cell span:first-child {
-        color: var(--primary-blue);
+
+    .coin-cell-link:hover .coin-name-text {
+        color: var(--accent-link);
     }
 
     .coin-cell {
@@ -93,127 +107,135 @@
         gap: 12px;
         font-weight: 600;
     }
-    .coin-cell img { width: 32px; height: 32px; border-radius: 50%; }
-    .coin-name-group { display: flex; flex-direction: column; }
-    .coin-symbol-badge { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; }
 
-    .change-badge {
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        font-size: 0.82rem;
+    .coin-cell img {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
     }
-    .change-badge.up { background: rgba(16, 185, 129, 0.1); color: var(--green-up); }
-    .change-badge.down { background: rgba(239, 68, 68, 0.1); color: var(--red-down); }
+
+    .coin-name-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .coin-symbol-badge {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-muted);
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    .price-cell-usd {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    .price-cell-try {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+    }
 
     .action-btn-sm {
-        padding: 6px 14px;
-        font-size: 0.8rem;
-        border-radius: 6px;
-        border: 1px solid var(--primary-blue);
-        color: var(--primary-blue);
-        background: transparent;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        background-color: var(--bg-card);
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: border-color 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
         gap: 6px;
     }
+
     .action-btn-sm:hover {
-        background: var(--primary-blue);
-        color: #ffffff;
+        border-color: var(--amber-dark);
+        color: var(--amber-dark);
     }
 
-    /* MOBİL */
     @media (max-width: 640px) {
-        .markets-title h1 { font-size: 1.3rem; }
-        .table-controls, .search-box-wrapper { width: 100%; min-width: 0; }
-        .markets-table th, .markets-table td { padding: 10px 6px; font-size: 0.75rem; }
+        .search-box-wrapper { width: 100%; min-width: 0; }
+        .markets-table th, .markets-table td { padding: 11px 8px; font-size: 12.5px; }
         .markets-table th i { display: none; }
-        .change-badge { padding: 3px 6px; font-size: 0.75rem; }
-        /* Dar ekranda sıra (#) ve İşlem sütunları gizlenir; coin adı zaten grafiğe link veriyor */
         .markets-table th:nth-child(1), .markets-table td:nth-child(1),
         .markets-table th:nth-child(6), .markets-table td:nth-child(6) { display: none; }
         .coin-cell { gap: 8px; }
         .coin-cell img { width: 24px; height: 24px; }
     }
-    /* 380px ve altı (küçük telefonlar): logo gizlenir, kenar boşlukları kısılır; TRY sütunu korunur */
+
     @media (max-width: 380px) {
         .coin-cell img { display: none; }
-        .markets-table th, .markets-table td { padding: 10px 4px; }
+        .markets-table th, .markets-table td { padding: 10px 5px; }
     }
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="markets-header">
-    <div class="markets-title">
-        <!-- Sayfada tek h1: SEO ana başlığı -->
-        <h1>{{ t.markets_heading }}</h1>
-        <p>{{ t.markets_subheading }}</p>
-    {% include '_price_status.html' %}
-    </div>
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner subpage-hero-row">
+        <div>
+            <span class="subpage-eyebrow">{{ 'CANLI PİYASA TABLOSU' if lang == 'tr' else 'LIVE MARKET TELEMETRY' }}</span>
+            <h1>{{ t.markets_heading }}</h1>
+            <p>{{ t.markets_subheading }}</p>
+            {% include '_price_status.html' %}
+        </div>
 
-    <div class="table-controls">
         <div class="search-box-wrapper">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="marketSearchInput" class="form-control search-input" placeholder="{{ t.search_placeholder }}" onkeyup="filterMarketsTable()">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="text" id="marketSearchInput" class="hero-search-input" placeholder="{{ t.search_placeholder }}" onkeyup="filterMarketsTable()">
         </div>
     </div>
-</div>
+</section>
+{% endblock %}
 
+{% block content %}
 <div class="table-card">
     <div style="overflow-x: auto;">
         <table class="markets-table" id="marketsTable">
             <thead>
                 <tr>
-                    <th style="width: 50px;">#</th>
+                    <th style="width: 52px;">#</th>
                     <th onclick="sortTable(1)"><span>{{ t.th_asset }}</span> <i class="fa-solid fa-sort"></i></th>
                     <th onclick="sortTable(2)"><span>{{ t.th_price_usd }}</span> <i class="fa-solid fa-sort"></i></th>
                     <th onclick="sortTable(3)"><span>{{ t.th_price_try }}</span> <i class="fa-solid fa-sort"></i></th>
                     <th onclick="sortTable(4)"><span>{{ t.th_change_24h }}</span> <i class="fa-solid fa-sort"></i></th>
-                    <th style="text-align: right;">{{ t.th_action }}</th>
+                    <th style="text-align: right; cursor: default;">{{ t.th_action }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for coin_id, info in coins_info.items() %}
                 <tr>
-                    <td style="color: var(--text-muted); font-weight: 600;">{{ loop.index }}</td>
+                    <td class="mono" style="color: var(--text-muted); font-size: 12.5px;">{{ "%02d"|format(loop.index) }}</td>
                     <td>
-                        <!-- NOT: eski href="/?coin=..." kırıktı - kök adres artık
-                             /tr/ veya /en/'e yönlendiriyor ve bu sırada query
-                             string kayboluyordu. Şimdi doğrudan dil-önekli
-                             adrese işaret ediyor. -->
                         <a href="/{{ lang }}/?coin={{ coin_id }}" class="coin-cell-link">
                             <div class="coin-cell">
-                                <img src="{{ info.icon_small }}" onerror="this.onerror=null;this.src='{{ info.icon }}'" alt="{{ info.name }} ({{ info.symbol }}) logosu" width="32" height="32" loading="lazy">
+                                <img src="{{ info.icon_small }}" onerror="this.onerror=null;this.src='{{ info.icon }}'" alt="{{ info.name }} ({{ info.symbol }})" width="30" height="30" loading="lazy">
                                 <div class="coin-name-group">
-                                    <span>{{ info.name }}</span>
+                                    <span class="coin-name-text">{{ info.name }}</span>
                                     <span class="coin-symbol-badge">{{ info.symbol }}</span>
                                 </div>
                             </div>
                         </a>
                     </td>
-                    <td style="font-weight: 700;">
-                        ${{ crypto_data[coin_id].usd | format_price }}
-                    </td>
-                    <td style="color: var(--text-muted);">
-                        ₺{{ crypto_data[coin_id].try | format_price }}
-                    </td>
+                    <td class="price-cell-usd">${{ crypto_data[coin_id].usd | format_price }}</td>
+                    <td class="price-cell-try">₺{{ crypto_data[coin_id].try | format_price }}</td>
                     <td>
-                        <div class="change-badge {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
-                            <i class="fa-solid {% if crypto_data[coin_id].usd_24h_change >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
-                            {{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
-                        </div>
+                        <span class="badge-change {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
+                            {% if crypto_data[coin_id].usd_24h_change >= 0 %}+{% endif %}{{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
+                        </span>
                     </td>
                     <td style="text-align: right;">
                         <a href="/{{ lang }}/?coin={{ coin_id }}" class="action-btn-sm">
-                            <i class="fa-solid fa-chart-line"></i> <span>{{ t.btn_chart }}</span>
+                            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                            <span>{{ t.btn_chart }}</span>
                         </a>
                     </td>
                 </tr>
@@ -226,11 +248,6 @@
 
 {% block extra_js %}
 <script>
-    // NOT: Eski i18nData / applyLanguage monkey-patch kodu kaldırıldı -
-    // applyLanguage artık base.html'de tanımlı değil, bu kod çalışsaydı
-    // "applyLanguage is not defined" hatası verirdi. Arama kutusu
-    // placeholder'ı artık doğrudan sunucu tarafında render ediliyor.
-
     function filterMarketsTable() {
         const input = document.getElementById("marketSearchInput");
         const filter = input.value.toUpperCase();
@@ -241,11 +258,7 @@
             const tdCoin = tr[i].getElementsByTagName("td")[1];
             if (tdCoin) {
                 const txtValue = tdCoin.textContent || tdCoin.innerText;
-                if (txtValue.toUpperCase().indexOf(filter) > -1) {
-                    tr[i].style.display = "";
-                } else {
-                    tr[i].style.display = "none";
-                }
+                tr[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? "" : "none";
             }
         }
     }

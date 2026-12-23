@@ -12,81 +12,107 @@
 <style>
     .dca-page-grid {
         display: grid;
-        grid-template-columns: 380px 1fr;
-        gap: 25px;
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 24px;
         align-items: start;
     }
 
-    .dca-header {
-        margin-bottom: 25px;
-    }
-    .dca-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
-    .dca-header p { font-size: 0.85rem; color: var(--text-muted); }
-
     .dca-row-item {
         display: grid;
-        grid-template-columns: 1fr 1fr 36px;
-        gap: 10px;
+        grid-template-columns: 1fr 1fr 38px;
+        gap: 8px;
         margin-bottom: 10px;
     }
-    .btn-del-row {
-        background: rgba(239, 68, 68, 0.1);
-        border: 1px solid rgba(239, 68, 68, 0.2);
-        color: var(--red-down);
-        border-radius: 8px;
-        cursor: pointer;
-        font-weight: bold;
-        transition: all 0.2s;
+
+    .dca-row-item input {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
     }
-    .btn-del-row:hover { background: var(--red-down); color: #ffffff; }
+
+    .btn-del-row {
+        background-color: var(--red-tint);
+        border: 1px solid rgba(220, 38, 38, 0.25);
+        color: var(--red-text);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        transition: background-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .btn-del-row:hover {
+        background-color: var(--red-down);
+        color: #FFFFFF;
+    }
 
     .dca-stats-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 15px;
+        gap: 16px;
         margin-bottom: 20px;
     }
+
     .dca-stat-card {
-        background: var(--bg-card);
+        background-color: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
-        padding: 18px;
-        text-align: center;
+        border-radius: var(--radius-md);
+        padding: 18px 20px;
     }
-    .dca-stat-card span { font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
-    .dca-stat-card strong { font-size: 1.25rem; font-weight: 800; }
+
+    .dca-stat-card span {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    .dca-stat-card strong {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
 
     .chart-container-box {
         position: relative;
-        height: 320px;
+        height: 310px;
         width: 100%;
-        margin-top: 15px;
+        margin-top: 12px;
     }
 
-    /* MOBİL */
-    @media (max-width: 900px) { .dca-page-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) {
+        .dca-page-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 640px) {
-        .dca-header h1 { font-size: 1.3rem; }
         .dca-stats-grid { grid-template-columns: 1fr; }
-        .chart-container-box { height: 260px; }
+        .chart-container-box { height: 250px; }
     }
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="dca-header">
-    <!-- Sayfada tek h1: SEO ana başlığı -->
-    <h1>{{ t.dca_heading }}</h1>
-    <p>{{ t.dca_subheading }}</p>
-    {% include '_price_status.html' %}
-    {% if lang == 'tr' %}<p class="guide-hint">DCA'yı yeni öğreniyorsanız önce <a href="/tr/rehber/dca-nedir">"DCA nedir?" rehberine</a> göz atın.</p>{% endif %}
-</div>
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <span class="subpage-eyebrow">{{ 'KADEMELİ ALIM SİMÜLATÖRÜ' if lang == 'tr' else 'DOLLAR-COST AVERAGING' }}</span>
+        <h1>{{ t.dca_heading }}</h1>
+        <p>{{ t.dca_subheading }}</p>
+        {% include '_price_status.html' %}
+        {% if lang == 'tr' %}<p class="guide-hint">DCA'yı yeni öğreniyorsanız önce <a href="/tr/rehber/dca-nedir">"DCA nedir?" rehberine</a> göz atın.</p>{% endif %}
+    </div>
+</section>
+{% endblock %}
 
+{% block content %}
 <div class="dca-page-grid">
-    <!-- SOL FORM ALANI -->
+    <!-- Left Form Panel -->
     <div class="card">
         <div class="card-title">
-            <i class="fa-solid fa-calculator"></i> <span>{{ t.title_dca_form }}</span>
+            <i class="fa-solid fa-calculator" aria-hidden="true"></i>
+            <span>{{ t.title_dca_form }}</span>
         </div>
 
         <form id="full-dca-form" onsubmit="event.preventDefault();">
@@ -99,12 +125,15 @@
                 </select>
             </div>
 
-            <label style="display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px;">{{ t.label_purchases }}</label>
+            <div class="form-group" style="margin-bottom: 8px;">
+                <label>{{ t.label_purchases }}</label>
+            </div>
+
             <div id="page-dca-rows">
                 <div class="dca-row-item">
                     <input type="number" step="any" class="form-control page-dca-amount" placeholder="{{ t.placeholder_amount_invested }}" required oninput="runPageDcaCalculator()">
                     <input type="number" step="any" class="form-control page-dca-price" placeholder="{{ t.placeholder_purchase_price }}" required oninput="runPageDcaCalculator()">
-                    <button type="button" class="btn-del-row" onclick="removePageDcaRow(this)">X</button>
+                    <button type="button" class="btn-del-row" onclick="removePageDcaRow(this)" aria-label="Remove">×</button>
                 </div>
             </div>
 
@@ -112,7 +141,7 @@
         </form>
     </div>
 
-    <!-- SAĞ SONUÇ VE GRAFİK ALANI -->
+    <!-- Right Results & Chart -->
     <div>
         <div class="dca-stats-grid">
             <div class="dca-stat-card">
@@ -121,7 +150,7 @@
             </div>
             <div class="dca-stat-card">
                 <span>{{ t.stat_avg_cost }}</span>
-                <strong id="stat-avg-cost" style="color: var(--primary-blue);">$0.00</strong>
+                <strong id="stat-avg-cost" style="color: var(--accent-link);">$0.00</strong>
             </div>
             <div class="dca-stat-card">
                 <span>{{ t.stat_net_pnl }}</span>
@@ -131,7 +160,8 @@
 
         <div class="card">
             <div class="card-title">
-                <i class="fa-solid fa-chart-pie"></i> <span>{{ t.title_dca_chart }}</span>
+                <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                <span>{{ t.title_dca_chart }}</span>
             </div>
             <div class="chart-container-box">
                 <canvas id="dcaComparisonChart"></canvas>
@@ -144,11 +174,6 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script>
-    // NOT: Eski i18nData / applyLanguage / currentLang değişkenine bağımlılık
-    // kaldırıldı. Sayfa metinleri artık sunucu tarafında {{ t.xxx }} ile
-    // render ediliyor. JS'in ihtiyaç duyduğu birkaç dinamik metin
-    // (yeni satır placeholder'ları, grafik etiketleri) için Jinja'dan
-    // güvenli şekilde JS değişkenine aktarılıyor.
     const placeholderAmountInvested = {{ t.placeholder_amount_invested | tojson }};
     const placeholderPurchasePrice = {{ t.placeholder_purchase_price | tojson }};
     const chartLabelInvested = {{ t.chart_label_invested | tojson }};
@@ -170,10 +195,9 @@
         const container = document.getElementById('page-dca-rows');
         const row = document.createElement('div');
         row.className = 'dca-row-item';
-
         row.innerHTML = '<input type="number" step="any" class="form-control page-dca-amount" placeholder="' + placeholderAmountInvested + '" required oninput="runPageDcaCalculator()">' +
                         '<input type="number" step="any" class="form-control page-dca-price" placeholder="' + placeholderPurchasePrice + '" required oninput="runPageDcaCalculator()">' +
-                        '<button type="button" class="btn-del-row" onclick="removePageDcaRow(this)">X</button>';
+                        '<button type="button" class="btn-del-row" onclick="removePageDcaRow(this)" aria-label="Remove">×</button>';
         container.appendChild(row);
     }
 
@@ -221,9 +245,7 @@
             pnlEl.style.color = 'var(--red-down)';
         }
 
-        // GRAFİK ÇİZİMİ
         if (dcaChart) dcaChart.destroy();
-
         const isDark = currentTheme === 'dark';
 
         dcaChart = new Chart(ctxDca, {
@@ -232,8 +254,9 @@
                 labels: [chartLabelInvested, chartLabelCurrent],
                 datasets: [{
                     data: [totalInvested, currentValue],
-                    backgroundColor: ['#1b64f2', netPnl >= 0 ? '#10b981' : '#ef4444'],
-                    borderRadius: 8
+                    backgroundColor: ['#F59E0B', netPnl >= 0 ? '#059669' : '#DC2626'],
+                    borderRadius: 4,
+                    maxBarThickness: 72
                 }]
             },
             options: {
@@ -241,8 +264,14 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { grid: { display: false }, ticks: { color: isDark ? '#9ca3af' : '#6b7280' } },
-                    y: { grid: { color: isDark ? '#2a3447' : '#f3f4f6' }, ticks: { color: isDark ? '#9ca3af' : '#6b7280' } }
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: isDark ? '#8B95A5' : '#5C6370', font: { family: 'Plus Jakarta Sans', weight: '600' } }
+                    },
+                    y: {
+                        grid: { color: isDark ? '#232936' : '#E4E2DC' },
+                        ticks: { color: isDark ? '#8B95A5' : '#5C6370', font: { family: 'JetBrains Mono', size: 11 } }
+                    }
                 }
             }
         });

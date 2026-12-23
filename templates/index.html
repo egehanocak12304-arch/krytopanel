@@ -3,338 +3,1155 @@
 {% block extra_css %}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
-    /* SAYFA BAŞLIĞI (h1) - SEO için eklendi */
-    .dashboard-page-header { margin-bottom: 18px; }
-    .dashboard-page-header h1 { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
-    .dashboard-page-header p { font-size: 0.85rem; color: var(--text-muted); }
-
-    /* GENEL DÜZEN (GRID) */
-    .global-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    .global-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; transition: all 0.3s; }
-    .global-icon { width: 44px; height: 44px; background: rgba(27, 100, 242, 0.1); border-radius: 50%; color: var(--primary-blue); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
-    .global-info span { font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 2px; }
-    .global-info strong { font-size: 1.3rem; color: var(--text-main); font-weight: 700; }
-
-    .ticker-carousel-wrapper { position: relative; margin-bottom: 25px; }
-    .ticker-track { display: flex; gap: 15px; overflow-x: auto; scroll-behavior: smooth; padding: 4px 2px; scrollbar-width: none; }
-    .ticker-track::-webkit-scrollbar { display: none; }
-
-    .ticker-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; min-width: 200px; flex-shrink: 0; position: relative; transition: all 0.3s; }
-    .ticker-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-    .ticker-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .coin-icon { width: 24px; height: 24px; border-radius: 50%; object-fit: contain; }
-    .ticker-title { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
-    .ticker-symbol { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
-    .ticker-price { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
-    .ticker-change { font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
-    .ticker-change.up { color: var(--green-up); }
-    .ticker-change.down { color: var(--red-down); }
-    .sparkline-svg { position: absolute; right: 12px; bottom: 12px; width: 50px; height: 25px; }
-
-    .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; color: var(--text-main); transition: all 0.2s; }
-    .carousel-btn:hover { background: var(--primary-blue); color: #ffffff; border-color: var(--primary-blue); }
-    .carousel-btn.left { left: -15px; }
-    .carousel-btn.right { right: -15px; }
-
-    .main-grid { display: grid; grid-template-columns: 320px 1fr 340px; gap: 20px; margin-bottom: 25px; }
-
-    /* PİYASA RADARI STİLLERİ */
-    .radar-tabs { display: flex; gap: 4px; background: var(--time-btn-bg); padding: 3px; border-radius: 8px; margin-bottom: 12px; }
-    .radar-tab-btn { flex: 1; border: none; background: transparent; padding: 6px 6px; font-size: 0.70rem; font-weight: 600; color: var(--text-muted); border-radius: 6px; cursor: pointer; transition: all 0.2s; text-align: center; white-space: nowrap; }
-    .radar-tab-btn.active { background: var(--primary-blue); color: #ffffff; }
-    .radar-list { display: flex; flex-direction: column; gap: 8px; }
-    .radar-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 8px; }
-    .radar-coin-info { display: flex; align-items: center; gap: 8px; }
-    .radar-coin-name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
-    .radar-coin-symbol { font-size: 0.72rem; color: var(--text-muted); }
-    .radar-price { font-size: 0.82rem; font-weight: 700; color: var(--text-main); text-align: right; }
-    .radar-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
-    .radar-badge.up { background: rgba(16, 185, 129, 0.15); color: var(--green-up); }
-    .radar-badge.down { background: rgba(239, 68, 68, 0.15); color: var(--red-down); }
-
-    /* MARKET SNAPSHOT STİLLERİ */
-    .snapshot-container { display: flex; flex-direction: column; gap: 14px; }
-    .snapshot-item { background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; }
-    .snapshot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .snapshot-title { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
-    .snapshot-val { font-size: 0.9rem; font-weight: 700; color: var(--text-main); }
-    .progress-bar-bg { width: 100%; height: 6px; background: var(--time-btn-bg); border-radius: 4px; overflow: hidden; margin-top: 4px; }
-    .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
-
-    .snapshot-source { margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); }
-    .snapshot-source a { color: inherit; text-decoration: underline; }
-
-    .chart-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-    .chart-coin-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .time-btn-group { display: flex; background: var(--time-btn-bg); padding: 3px; border-radius: 8px; gap: 2px; }
-    .time-btn { border: none; background: transparent; padding: 6px 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); border-radius: 6px; cursor: pointer; }
-    .time-btn.active { background: var(--primary-blue); color: #ffffff; }
-
-    .chart-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
-    .chart-stat-box { background: var(--stat-box-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; text-align: center; transition: all 0.3s; }
-    .chart-stat-box span { font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 4px; }
-    .chart-stat-box strong { font-size: 0.95rem; font-weight: 700; }
-
-    .lower-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-
-
-
-    .guide-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .guide-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; transition: all 0.3s; }
-    .guide-icon { width: 32px; height: 32px; background: rgba(27, 100, 242, 0.1); color: var(--primary-blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
-    .guide-text h5 { font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
-    .guide-text p { font-size: 0.72rem; color: var(--text-muted); }
-
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    @media (max-width: 991px) {
-        .main-grid { grid-template-columns: 1fr !important; gap: 15px !important; }
-        .lower-grid { grid-template-columns: 1fr !important; gap: 15px !important; }
-        .global-bar { grid-template-columns: 1fr !important; gap: 10px !important; }
-        .card { width: 100% !important; box-sizing: border-box !important; }
-        .chart-stats { grid-template-columns: 1fr 1fr 1fr !important; font-size: 0.8rem; }
-        .carousel-btn { display: none !important; }
+    /* ======================================================================
+       HERO MARKET SHOWCASE (DARK OBSIDIAN)
+       ====================================================================== */
+    .hero-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
     }
 
-    @media (max-width: 991px) { .guide-grid { grid-template-columns: repeat(2, 1fr); } }
-    /* MOBİL (ek) */
+    .hero-heading-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .hero-title-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hero-title-line h1 {
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+        color: var(--obsidian-text);
+    }
+
+    .hero-coin-pills {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        max-width: 100%;
+        padding-bottom: 2px;
+    }
+    .hero-coin-pills::-webkit-scrollbar { display: none; }
+
+    .coin-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: var(--radius-full);
+        background-color: var(--obsidian-surface);
+        border: 1px solid var(--obsidian-border);
+        color: var(--obsidian-text);
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 12px;
+        transition: border-color 120ms ease-out, background-color 120ms ease-out;
+    }
+
+    .coin-pill:hover {
+        border-color: var(--obsidian-muted);
+    }
+
+    .coin-pill.active {
+        border-color: var(--amber);
+        background-color: rgba(245, 158, 11, 0.08);
+    }
+
+    .coin-pill-sym {
+        font-weight: 700;
+        letter-spacing: 0.03em;
+    }
+
+    .coin-pill-price {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--obsidian-text);
+    }
+
+    .coin-pill-chg {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+    .coin-pill-chg.up { color: #34D399; }
+    .coin-pill-chg.down { color: #F87171; }
+
+    /* Hero 2-Column Split Grid (Chart 65% | Quick Converter 35%) */
+    .hero-split-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+        gap: 24px;
+        align-items: stretch;
+    }
+
+    .obsidian-panel {
+        background-color: var(--obsidian-surface);
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-md);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 20px;
+    }
+
+    /* Hero Chart Header */
+    .hero-chart-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .hero-coin-identity {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .hero-coin-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: contain;
+    }
+
+    .hero-coin-name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--obsidian-text);
+    }
+
+    .hero-coin-pair {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--obsidian-muted);
+    }
+
+    .hero-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .hero-price-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--obsidian-text);
+    }
+
+    .hero-change-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 9px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .hero-change-pill.up { background-color: #ECFDF5; color: #047857; }
+    .hero-change-pill.down { background-color: #FEF2F2; color: #B91C1C; }
+
+    /* Timeframe Segmented Controls */
+    .tf-group {
+        display: inline-flex;
+        align-items: center;
+        background-color: var(--obsidian-bg);
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-sm);
+        padding: 3px;
+        gap: 3px;
+    }
+
+    .time-btn {
+        border: none;
+        background: transparent;
+        color: var(--obsidian-muted);
+        padding: 6px 12px;
+        border-radius: 3px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .time-btn:hover {
+        color: var(--obsidian-text);
+    }
+
+    .time-btn.active {
+        background-color: var(--amber);
+        color: var(--on-amber);
+    }
+
+    .hero-chart-canvas-wrap {
+        position: relative;
+        height: 235px;
+        width: 100%;
+    }
+
+    .hero-chart-stats {
+        padding-top: 16px;
+        border-top: 1px solid var(--obsidian-border);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    .hero-stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .hero-stat-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--obsidian-muted);
+    }
+
+    .hero-stat-value {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--obsidian-text);
+    }
+
+    /* Quick Converter Widget (Right Hero Panel) */
+    .qc-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .qc-header h2 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--obsidian-text);
+        margin-bottom: 2px;
+    }
+
+    .qc-header p {
+        font-size: 12.5px;
+        color: var(--obsidian-muted);
+    }
+
+    .qc-live-badge {
+        padding: 3px 8px;
+        border-radius: var(--radius-sm);
+        background-color: var(--obsidian-bg);
+        border: 1px solid var(--obsidian-border);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--amber);
+        letter-spacing: 0.05em;
+    }
+
+    .qc-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .qc-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--obsidian-muted);
+        margin-bottom: 6px;
+    }
+
+    .qc-input-row {
+        display: flex;
+        gap: 8px;
+    }
+
+    .qc-input,
+    .qc-select {
+        background-color: var(--obsidian-bg);
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-sm);
+        color: var(--obsidian-text);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        padding: 9px 12px;
+        outline: none;
+        transition: border-color 120ms ease-out;
+    }
+
+    .qc-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .qc-select {
+        width: 96px;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .qc-input:focus,
+    .qc-select:focus {
+        border-color: var(--amber);
+    }
+
+    .qc-presets {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+
+    .qc-preset-btn {
+        padding: 6px 0;
+        border-radius: var(--radius-sm);
+        background-color: var(--obsidian-bg);
+        border: 1px solid var(--obsidian-border);
+        color: var(--obsidian-muted);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .qc-preset-btn:hover,
+    .qc-preset-btn.active {
+        border-color: var(--amber);
+        color: var(--obsidian-text);
+    }
+
+    .qc-output-box {
+        background-color: var(--obsidian-bg);
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-sm);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .qc-output-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .fiat-toggle {
+        display: inline-flex;
+        border: 1px solid var(--obsidian-border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+    }
+
+    .fiat-btn {
+        border: none;
+        padding: 4px 10px;
+        background-color: var(--obsidian-surface);
+        color: var(--obsidian-muted);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .fiat-btn.active {
+        background-color: var(--amber);
+        color: var(--on-amber);
+    }
+
+    .qc-output-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--obsidian-text);
+        word-break: break-word;
+    }
+
+    .qc-rate-note {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: var(--obsidian-muted);
+    }
+
+    .qc-footer {
+        padding-top: 14px;
+        border-top: 1px solid var(--obsidian-border);
+    }
+
+    .qc-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--amber);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 600;
+        transition: color 120ms ease-out;
+    }
+
+    .qc-link:hover {
+        color: var(--obsidian-text);
+    }
+
+    /* ======================================================================
+       EDITORIAL LIGHT BODY — MARKET INTELLIGENCE GRID
+       ====================================================================== */
+    .intel-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+        gap: 24px;
+        align-items: stretch;
+        margin-bottom: 44px;
+    }
+
+    .editorial-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+    .editorial-card-head h2 {
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--text-main);
+        margin-bottom: 2px;
+    }
+
+    .editorial-card-head p {
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    /* Underline Editorial Tabs */
+    .radar-tabs {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .radar-tab-btn {
+        border: none;
+        background: transparent;
+        padding: 4px 0 6px;
+        border-bottom: 2px solid transparent;
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 120ms ease-out, border-color 120ms ease-out;
+        white-space: nowrap;
+    }
+
+    .radar-tab-btn:hover {
+        color: var(--text-main);
+    }
+
+    .radar-tab-btn.active {
+        color: var(--text-main);
+        border-bottom-color: var(--amber-dark);
+    }
+
+    /* Radar Table */
+    .radar-table-wrap {
+        overflow-x: auto;
+    }
+
+    .radar-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .radar-table th {
+        padding: 8px 10px 10px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .radar-table th:first-child,
+    .radar-table td:first-child {
+        padding-left: 0;
+    }
+
+    .radar-table th:last-child,
+    .radar-table td:last-child {
+        padding-right: 0;
+        text-align: right;
+    }
+
+    .radar-table tbody tr {
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background-color 120ms ease-out;
+    }
+
+    .radar-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .radar-table tbody tr:hover {
+        background-color: var(--bg-tint);
+    }
+
+    .radar-table td {
+        padding: 13px 10px;
+        vertical-align: middle;
+    }
+
+    .radar-asset-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .radar-asset-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .radar-asset-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        line-height: 1.25;
+    }
+
+    .radar-asset-sym {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-muted);
+    }
+
+    .radar-sparkline {
+        width: 64px;
+        height: 22px;
+        display: block;
+        margin: 0 auto;
+    }
+
+    .radar-price-cell {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        text-align: right;
+    }
+
+    /* Market Sentiment & Snapshot Card */
+    .snapshot-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 20px;
+    }
+
+    .fg-gauge-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 0;
+    }
+
+    .fg-gauge-svg {
+        width: 220px;
+        height: auto;
+    }
+
+    .fg-source {
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-muted);
+    }
+
+    .fg-source a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .dominance-block {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .dominance-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .dominance-bar {
+        width: 100%;
+        height: 10px;
+        border-radius: 3px;
+        overflow: hidden;
+        display: flex;
+        background-color: var(--bg-tint);
+    }
+
+    .dom-btc { background-color: var(--amber); height: 100%; }
+    .dom-eth { background-color: var(--text-main); height: 100%; }
+    .dom-other { background-color: var(--border-color); height: 100%; }
+
+    .dominance-legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: var(--text-main);
+    }
+
+    .dom-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .dom-swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        display: inline-block;
+    }
+
+    .snapshot-footer {
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .snapshot-vol-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        display: block;
+    }
+
+    .snapshot-vol-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    /* ======================================================================
+       TOOLS & RESOURCES EDITORIAL STRIP (4-COLUMN)
+       ====================================================================== */
+    .tools-section {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .tools-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-link);
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .tools-heading {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-main);
+    }
+
+    .tools-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+    }
+
+    .tool-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 22px;
+        text-decoration: none;
+        color: var(--text-main);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        transition: border-color 120ms ease-out;
+    }
+
+    .tool-card:hover {
+        border-color: var(--amber-dark);
+    }
+
+    .tool-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+
+    .tool-idx {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .tool-icon {
+        font-size: 17px;
+        color: var(--text-main);
+        transition: color 120ms ease-out;
+    }
+
+    .tool-card:hover .tool-icon,
+    .tool-card:hover .tool-arrow {
+        color: var(--amber-dark);
+    }
+
+    .tool-card h3 {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin-bottom: 6px;
+    }
+
+    .tool-card p {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+
+    .tool-arrow {
+        display: flex;
+        justify-content: flex-end;
+        color: var(--text-muted);
+        font-size: 14px;
+        transition: transform 120ms ease-out, color 120ms ease-out;
+    }
+
+    .tool-card:hover .tool-arrow {
+        transform: translateX(3px);
+    }
+
+    /* ======================================================================
+       RESPONSIVE
+       ====================================================================== */
+    @media (max-width: 1080px) {
+        .hero-split-grid,
+        .intel-grid {
+            grid-template-columns: 1fr;
+        }
+        .tools-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
     @media (max-width: 640px) {
-        .dashboard-page-header h1 { font-size: 1.2rem; }
-        .global-card { padding: 14px 16px; }
-        .global-info strong { font-size: 1.05rem; }
-        .guide-grid { grid-template-columns: 1fr; }
-        .chart-header-row { flex-wrap: wrap; gap: 10px; }
-        .chart-coin-title { font-size: 1rem; }
-        .ticker-card { min-width: 170px; }
+        .hero-title-line h1 {
+            font-size: 24px;
+        }
+        .hero-price-val {
+            font-size: 26px;
+        }
+        .obsidian-panel {
+            padding: 18px;
+        }
+        .tools-grid {
+            grid-template-columns: 1fr;
+        }
+        .radar-col-trend {
+            display: none;
+        }
     }
 </style>
 {% endblock %}
 
+{% block hero %}
+<section class="hero-band">
+    <div class="shell-inner">
+        <!-- Top Row: Live H1 + Featured Coin Pills -->
+        <div class="hero-top-row">
+            <div class="hero-heading-group">
+                <div class="hero-title-line">
+                    <span class="live-dot" style="width: 9px; height: 9px;" aria-hidden="true"></span>
+                    <h1>{{ t.dashboard_heading }}</h1>
+                </div>
+                {% include '_price_status.html' %}
+            </div>
+
+            <div class="hero-coin-pills" role="group" aria-label="{{ 'Öne çıkan kripto paralar' if lang == 'tr' else 'Select featured cryptocurrency' }}">
+                {% for coin_id, info in coins_info.items() %}
+                {% if loop.index <= 6 %}
+                <button type="button"
+                        class="coin-pill {% if loop.first %}active{% endif %}"
+                        data-coin-id="{{ coin_id }}"
+                        onclick="selectHeroCoin('{{ coin_id }}')">
+                    <span class="coin-pill-sym">{{ info.symbol }}</span>
+                    <span class="coin-pill-price">${{ crypto_data[coin_id].usd | format_price }}</span>
+                    <span class="coin-pill-chg {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
+                        {% if crypto_data[coin_id].usd_24h_change >= 0 %}+{% endif %}{{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
+                    </span>
+                </button>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Main Hero Split Grid: Chart (Left) + Quick Converter (Right) -->
+        <div class="hero-split-grid">
+            <!-- Left: Interactive Price Chart -->
+            <article class="obsidian-panel">
+                <div class="hero-chart-header">
+                    <div>
+                        <div class="hero-coin-identity">
+                            <img id="chart-coin-icon" src="/icons/btc.svg" class="hero-coin-icon" alt="Bitcoin" width="28" height="28">
+                            <h2 id="hero-coin-name" class="hero-coin-name">Bitcoin</h2>
+                            <span id="hero-coin-ticker" class="hero-coin-pair">BTC / USD</span>
+                        </div>
+                        <div class="hero-price-row">
+                            <span id="hero-coin-price" class="hero-price-val">${{ crypto_data['bitcoin'].usd | format_price }}</span>
+                            <span id="hero-coin-change" class="hero-change-pill {% if crypto_data['bitcoin'].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
+                                {% if crypto_data['bitcoin'].usd_24h_change >= 0 %}+{% endif %}{{ "{:.2f}".format(crypto_data['bitcoin'].usd_24h_change) }}% 24h
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="tf-group" role="tablist" aria-label="{{ 'Grafik zaman aralığı' if lang == 'tr' else 'Chart timeframe' }}">
+                        <button type="button" class="time-btn active" onclick="changeTimeframe('1', this)">{{ '1G' if lang == 'tr' else '1D' }}</button>
+                        <button type="button" class="time-btn" onclick="changeTimeframe('7', this)">{{ '7G' if lang == 'tr' else '7D' }}</button>
+                        <button type="button" class="time-btn" onclick="changeTimeframe('30', this)">{{ '30G' if lang == 'tr' else '30D' }}</button>
+                    </div>
+                </div>
+
+                <div class="hero-chart-canvas-wrap">
+                    <canvas id="cryptoTrendChart"></canvas>
+                </div>
+
+                <div class="hero-chart-stats">
+                    <div class="hero-stat-item">
+                        <span class="hero-stat-label">{{ t.stat_high }}</span>
+                        <span id="stat-max" class="hero-stat-value">$-</span>
+                    </div>
+                    <div class="hero-stat-item">
+                        <span class="hero-stat-label">{{ t.stat_low }}</span>
+                        <span id="stat-min" class="hero-stat-value">$-</span>
+                    </div>
+                    <div class="hero-stat-item">
+                        <span class="hero-stat-label">{{ t.stat_avg }}</span>
+                        <span id="stat-avg" class="hero-stat-value">$-</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Right: Quick Instant Converter Widget -->
+            <article class="obsidian-panel" id="converter-widget">
+                <div class="qc-header">
+                    <div>
+                        <h2>{{ t.quick_converter_title }}</h2>
+                        <p>{{ t.quick_converter_sub }}</p>
+                    </div>
+                    <span class="qc-live-badge">LIVE</span>
+                </div>
+
+                <div class="qc-body">
+                    <div>
+                        <label for="quick-conv-amount" class="qc-label">{{ t.quick_converter_amount_lbl }}</label>
+                        <div class="qc-input-row">
+                            <input id="quick-conv-amount" type="number" min="0" step="any" value="1" class="qc-input" oninput="runQuickConverter()">
+                            <select id="quick-conv-coin" class="qc-select" aria-label="{{ t.label_select_crypto }}" onchange="runQuickConverter()">
+                                {% for coin_id, info in coins_info.items() %}
+                                <option value="{{ coin_id }}">{{ info.symbol }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="qc-presets">
+                        <button type="button" class="qc-preset-btn" onclick="setQuickPreset(0.1, this)">0.1</button>
+                        <button type="button" class="qc-preset-btn" onclick="setQuickPreset(0.5, this)">0.5</button>
+                        <button type="button" class="qc-preset-btn active" onclick="setQuickPreset(1, this)">1.0</button>
+                        <button type="button" class="qc-preset-btn" onclick="setQuickPreset(5, this)">5.0</button>
+                    </div>
+
+                    <div class="qc-output-box">
+                        <div class="qc-output-top">
+                            <span class="qc-label" style="margin-bottom: 0;">{{ t.quick_converter_est_lbl }}</span>
+                            <div class="fiat-toggle">
+                                <button type="button" class="fiat-btn active" id="fiat-usd-btn" onclick="setQuickFiat('usd')">USD</button>
+                                <button type="button" class="fiat-btn" id="fiat-try-btn" onclick="setQuickFiat('try')">TRY</button>
+                            </div>
+                        </div>
+                        <div id="quick-conv-output" class="qc-output-val">${{ crypto_data['bitcoin'].usd | format_price }}</div>
+                        <div id="quick-conv-rate" class="qc-rate-note">1 BTC = ${{ crypto_data['bitcoin'].usd | format_price }} USD</div>
+                    </div>
+                </div>
+
+                <div class="qc-footer">
+                    <a href="/{{ lang }}/converter" class="qc-link">
+                        <span>{{ t.open_full_converter }}</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
 {% block content %}
-<!-- Sayfada tek h1: SEO ana başlığı (görsel olarak hafif, tasarımı bozmuyor) -->
-<div class="dashboard-page-header">
-    <h1>{{ t.dashboard_heading }}</h1>
-    <p>{{ t.dashboard_subheading }}</p>
-    {% include '_price_status.html' %}
-</div>
-
-<!-- KÜRESEL PİYASA BİLGİ ŞERİDİ -->
-<div class="global-bar">
-    <div class="global-card">
-        <div class="global-icon"><i class="fa-solid fa-globe"></i></div>
-        <div class="global-info">
-            <span>{{ t.global_market_cap }}</span>
-            <strong>${{ "{:,.0f}".format(global_data.total_market_cap) }}</strong>
-        </div>
-    </div>
-    <div class="global-card">
-        <div class="global-icon"><i class="fa-solid fa-layer-group"></i></div>
-        <div class="global-info">
-            <span>{{ t.global_volume }}</span>
-            <strong>${{ "{:,.0f}".format(global_data.total_volume) }}</strong>
-        </div>
-    </div>
-</div>
-
-<!-- KAYDIRMALI COIN KARTLARI -->
-<div class="ticker-carousel-wrapper">
-    <button type="button" class="carousel-btn left" onclick="scrollTicker(-250)"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="ticker-track" id="tickerTrack">
-        {% for coin_id, info in coins_info.items() %}
-        <div class="ticker-card" style="cursor: pointer;" onclick="updateChart('{{ coin_id }}', currentTimeframe)">
-            <div class="ticker-header">
-                <img src="{{ info.icon_small }}" onerror="this.onerror=null;this.src='{{ info.icon }}'" alt="{{ info.name }}" class="coin-icon" loading="lazy" width="24" height="24">
-                <div>
-                    <div class="ticker-title">{{ info.name }}</div>
-                    <div class="ticker-symbol">{{ info.symbol }} / USD</div>
-                </div>
+<!-- MARKET INTELLIGENCE GRID (2-COLUMN EDITORIAL) -->
+<section class="intel-grid" id="market-radar">
+    <!-- Left: Market Radar Table -->
+    <article class="card">
+        <div class="editorial-card-head">
+            <div>
+                <h2>{{ t.title_radar }}</h2>
+                <p>{{ t.market_radar_sub }}</p>
             </div>
-            <div class="ticker-price">${{ crypto_data[coin_id].usd | format_price }}</div>
-            <div class="ticker-change {% if crypto_data[coin_id].usd_24h_change >= 0 %}up{% else %}down{% endif %}">
-                <i class="fa-solid {% if crypto_data[coin_id].usd_24h_change >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
-                {{ "{:.2f}".format(crypto_data[coin_id].usd_24h_change) }}%
+            <div class="radar-tabs" role="tablist">
+                <button type="button" class="radar-tab-btn active" onclick="switchRadarTab('gainers', this)">{{ t.tab_gainers }}</button>
+                <button type="button" class="radar-tab-btn" onclick="switchRadarTab('losers', this)">{{ t.tab_losers }}</button>
+                <button type="button" class="radar-tab-btn" onclick="switchRadarTab('trending', this)">{{ t.tab_trending }}</button>
             </div>
-            <svg class="sparkline-svg" viewBox="0 0 50 25">
-                <path d="M0,20 Q10,5 25,15 T50,5" fill="none" stroke="{% if crypto_data[coin_id].usd_24h_change >= 0 %}#10b981{% else %}#ef4444{% endif %}" stroke-width="2"/>
+        </div>
+
+        <div class="radar-table-wrap">
+            {% for tab_key, rows in [('gainers', gainers), ('losers', losers), ('trending', trending)] %}
+            <table class="radar-table" id="radar-{{ tab_key }}" {% if tab_key != 'gainers' %}style="display: none;"{% endif %}>
+                <thead>
+                    <tr>
+                        <th>{{ t.th_asset }}</th>
+                        <th class="radar-col-trend" style="text-align: center;">{{ 'Trend' if lang == 'tr' else '7D Trend' }}</th>
+                        <th style="text-align: right;">{{ t.th_price_usd }}</th>
+                        <th>{{ t.th_change_24h }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for coin in rows %}
+                    <tr onclick="selectHeroCoin('{{ coin.id }}', true)">
+                        <td>
+                            <div class="radar-asset-cell">
+                                <img src="{{ coin.icon_small }}" onerror="this.onerror=null;this.src='{{ coin.icon }}'" class="radar-asset-icon" alt="{{ coin.name }}" loading="lazy" width="28" height="28">
+                                <div>
+                                    <div class="radar-asset-name">{{ coin.name }}</div>
+                                    <div class="radar-asset-sym">{{ coin.symbol }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="radar-col-trend">
+                            <svg class="radar-sparkline" viewBox="0 0 64 22" aria-hidden="true">
+                                {% if coin.change >= 0 %}
+                                <path d="M2,18 L16,15 L28,16 L42,9 L52,11 L62,4" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                {% else %}
+                                <path d="M2,5 L16,8 L28,7 L42,14 L52,12 L62,19" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                {% endif %}
+                            </svg>
+                        </td>
+                        <td class="radar-price-cell">${{ coin.price_usd | format_price }}</td>
+                        <td>
+                            <span class="badge-change {% if coin.change >= 0 %}up{% else %}down{% endif %}">
+                                {% if coin.change >= 0 %}+{% endif %}{{ "{:.2f}".format(coin.change) }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endfor %}
+        </div>
+    </article>
+
+    <!-- Right: Market Sentiment & Snapshot -->
+    {% set fg_val = fear_greed.value | int %}
+    {% set fg_color = '#DC2626' if fg_val < 25 else ('#F59E0B' if fg_val < 50 else '#059669') %}
+    {% set fg_arc_len = 282.74 %}
+    {% set fg_offset = fg_arc_len * (1 - (fg_val / 100.0)) %}
+    {% set other_dom = [0, 100 - global_data.btc_dominance - global_data.eth_dominance] | max %}
+
+    <article class="card snapshot-card">
+        <div class="editorial-card-head" style="margin-bottom: 0;">
+            <div>
+                <h2>{{ t.title_snapshot }}</h2>
+                <p>{{ t.snapshot_sub }}</p>
+            </div>
+        </div>
+
+        <!-- Semi-circular Fear & Greed Index Gauge -->
+        <div class="fg-gauge-wrap">
+            <svg viewBox="0 0 220 122" class="fg-gauge-svg" role="img" aria-label="{{ t.lbl_fear_greed }}: {{ fg_val }} {{ fear_greed.label }}">
+                <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="var(--border-color)" stroke-width="14" stroke-linecap="round"></path>
+                <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="{{ fg_color }}" stroke-width="14" stroke-linecap="round"
+                      stroke-dasharray="{{ '%.2f'|format(fg_arc_len) }}"
+                      stroke-dashoffset="{{ '%.2f'|format(fg_offset) }}"></path>
+                <text x="110" y="82" text-anchor="middle" fill="var(--text-main)" font-family="JetBrains Mono, monospace" font-size="32" font-weight="700">{{ fg_val }}</text>
+                <text x="110" y="106" text-anchor="middle" fill="{{ fg_color }}" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700">{{ fear_greed.label }}</text>
             </svg>
-        </div>
-        {% endfor %}
-    </div>
-    <button type="button" class="carousel-btn right" onclick="scrollTicker(250)"><i class="fa-solid fa-chevron-right"></i></button>
-</div>
-
-<!-- ÜÇLÜ ANA IZGARA -->
-<div class="main-grid">
-    <!-- SOL TARAF: PİYASA RADARI -->
-    <div class="card">
-        <div class="card-title">
-            <i class="fa-solid fa-bolt" style="color: #f59e0b;"></i>
-            <span>{{ t.title_radar }}</span>
+            <div class="fg-source">{{ 'Kaynak' if lang == 'tr' else 'Source' }}: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a></div>
         </div>
 
-        <div class="radar-tabs">
-            <button type="button" class="radar-tab-btn active" onclick="switchRadarTab('gainers', this)">{{ t.tab_gainers }}</button>
-            <button type="button" class="radar-tab-btn" onclick="switchRadarTab('losers', this)">{{ t.tab_losers }}</button>
-            <button type="button" class="radar-tab-btn" onclick="switchRadarTab('trending', this)">{{ t.tab_trending }}</button>
-        </div>
-
-        <div id="radar-gainers" class="radar-list">
-            {% for coin in gainers %}
-            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
-                <div class="radar-coin-info">
-                    <img src="{{ coin.icon_small }}" onerror="this.onerror=null;this.src='{{ coin.icon }}'" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
-                    <div>
-                        <div class="radar-coin-name">{{ coin.name }}</div>
-                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
-                    </div>
-                </div>
-                <div>
-                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
-                    <div class="radar-badge up">+{{ "{:.2f}".format(coin.change) }}%</div>
-                </div>
+        <!-- Stacked Market Dominance Bar -->
+        <div class="dominance-block">
+            <div class="dominance-head">
+                <span>{{ t.lbl_market_dominance }}</span>
+                <span class="mono" style="color: var(--text-main);">100.0%</span>
             </div>
-            {% endfor %}
+            <div class="dominance-bar" role="img" aria-label="BTC {{ '%.1f'|format(global_data.btc_dominance) }}%, ETH {{ '%.1f'|format(global_data.eth_dominance) }}%">
+                <div class="dom-btc" style="width: {{ global_data.btc_dominance }}%;"></div>
+                <div class="dom-eth" style="width: {{ global_data.eth_dominance }}%;"></div>
+                <div class="dom-other" style="width: {{ other_dom }}%;"></div>
+            </div>
+            <div class="dominance-legend">
+                <span class="dom-legend-item"><span class="dom-swatch" style="background: var(--amber);"></span>BTC {{ "%.1f"|format(global_data.btc_dominance) }}%</span>
+                <span class="dom-legend-item"><span class="dom-swatch" style="background: var(--text-main);"></span>ETH {{ "%.1f"|format(global_data.eth_dominance) }}%</span>
+                <span class="dom-legend-item" style="color: var(--text-muted);"><span class="dom-swatch" style="background: var(--border-color);"></span>{{ t.lbl_others }} {{ "%.1f"|format(other_dom) }}%</span>
+            </div>
         </div>
 
-        <div id="radar-losers" class="radar-list" style="display: none;">
-            {% for coin in losers %}
-            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
-                <div class="radar-coin-info">
-                    <img src="{{ coin.icon_small }}" onerror="this.onerror=null;this.src='{{ coin.icon }}'" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
-                    <div>
-                        <div class="radar-coin-name">{{ coin.name }}</div>
-                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
-                    </div>
-                </div>
-                <div>
-                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
-                    <div class="radar-badge down">{{ "{:.2f}".format(coin.change) }}%</div>
-                </div>
+        <!-- Volume Activity Footer -->
+        <div class="snapshot-footer">
+            <div>
+                <span class="snapshot-vol-label">{{ t.lbl_market_status }}</span>
+                <span class="snapshot-vol-val">${{ global_data.total_volume | format_compact }} / 24h</span>
             </div>
-            {% endfor %}
+            <span class="badge-change up">
+                <span class="live-dot"></span>
+                <span>{{ volume_status.label }}</span>
+            </span>
         </div>
+    </article>
+</section>
 
-        <div id="radar-trending" class="radar-list" style="display: none;">
-            {% for coin in trending %}
-            <div class="radar-item" onclick="updateChart('{{ coin.id }}', currentTimeframe)" style="cursor: pointer;">
-                <div class="radar-coin-info">
-                    <img src="{{ coin.icon_small }}" onerror="this.onerror=null;this.src='{{ coin.icon }}'" class="coin-icon" alt="{{ coin.name }}" loading="lazy" width="24" height="24">
-                    <div>
-                        <div class="radar-coin-name">{{ coin.name }}</div>
-                        <div class="radar-coin-symbol">{{ coin.symbol }}</div>
-                    </div>
-                </div>
-                <div>
-                    <div class="radar-price">${{ coin.price_usd | format_price }}</div>
-                    <div class="radar-badge {% if coin.change >= 0 %}up{% else %}down{% endif %}">
-                        {% if coin.change >= 0 %}+{% endif %}{{ "{:.2f}".format(coin.change) }}%
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+<!-- CRYPTO TOOLS & RESOURCES (4-COLUMN EDITORIAL STRIP) -->
+<section class="tools-section" id="tools">
+    <div>
+        <span class="tools-eyebrow">{{ t.tools_eyebrow }}</span>
+        <h2 class="tools-heading">{{ t.tools_heading }}</h2>
     </div>
 
-    <!-- ORTA TARAF: CANLI GRAFİK KARTI -->
-    <div class="card">
-        <div class="chart-header-row">
-            <div class="chart-coin-title">
-                <img id="chart-coin-icon" src="/icons/btc.svg" class="coin-icon" alt="Bitcoin" width="24" height="24">
-                <span id="chart-title">Bitcoin {{ t.chart_trend_24h }}</span>
+    <div class="tools-grid">
+        <a href="/{{ lang }}/converter" class="tool-card">
+            <div>
+                <div class="tool-card-top">
+                    <span class="tool-idx">01</span>
+                    <i class="fa-solid fa-arrows-rotate tool-icon" aria-hidden="true"></i>
+                </div>
+                <h3>{{ t.guide_converter_title }}</h3>
+                <p>{{ t.guide_converter_desc }}</p>
             </div>
-            <div class="time-btn-group">
-                <button type="button" class="time-btn active" onclick="changeTimeframe('1')">1G</button>
-                <button type="button" class="time-btn" onclick="changeTimeframe('7')">7G</button>
-                <button type="button" class="time-btn" onclick="changeTimeframe('30')">30G</button>
+            <div class="tool-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+        </a>
+
+        <a href="/{{ lang }}/dca" class="tool-card">
+            <div>
+                <div class="tool-card-top">
+                    <span class="tool-idx">02</span>
+                    <i class="fa-solid fa-calculator tool-icon" aria-hidden="true"></i>
+                </div>
+                <h3>{{ t.guide_dca_title }}</h3>
+                <p>{{ t.guide_dca_desc }}</p>
             </div>
-        </div>
-        <div style="position: relative; height: 280px; width: 100%;">
-            <canvas id="cryptoTrendChart"></canvas>
-        </div>
-        <div class="chart-stats">
-            <div class="chart-stat-box"><span>{{ t.stat_high }}</span><strong id="stat-max">$-</strong></div>
-            <div class="chart-stat-box"><span>{{ t.stat_low }}</span><strong id="stat-min">$-</strong></div>
-            <div class="chart-stat-box"><span>{{ t.stat_avg }}</span><strong id="stat-avg">$-</strong></div>
-        </div>
+            <div class="tool-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+        </a>
+
+        <a href="/{{ lang }}/markets" class="tool-card">
+            <div>
+                <div class="tool-card-top">
+                    <span class="tool-idx">03</span>
+                    <i class="fa-solid fa-chart-column tool-icon" aria-hidden="true"></i>
+                </div>
+                <h3>{{ t.guide_market_title }}</h3>
+                <p>{{ t.guide_market_desc }}</p>
+            </div>
+            <div class="tool-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+        </a>
+
+        <a href="{{ '/tr/rehber' if lang == 'tr' else '/en/about' }}" class="tool-card">
+            <div>
+                <div class="tool-card-top">
+                    <span class="tool-idx">04</span>
+                    <i class="fa-solid fa-book-open tool-icon" aria-hidden="true"></i>
+                </div>
+                <h3>{{ 'Kripto Rehberleri' if lang == 'tr' else t.guide_portal_title }}</h3>
+                <p>{{ 'Bitcoin, DCA ve temel kripto kavramları için sade rehberler.' if lang == 'tr' else t.guide_portal_desc }}</p>
+            </div>
+            <div class="tool-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+        </a>
     </div>
-
-    <!-- SAĞ TARAF: MARKET SNAPSHOT -->
-    <div class="card">
-        <div class="card-title">
-            <i class="fa-solid fa-chart-pie" style="color: var(--primary-blue);"></i>
-            <span>{{ t.title_snapshot }}</span>
-        </div>
-
-        <div class="snapshot-container">
-            <div class="snapshot-item">
-                <div class="snapshot-header">
-                    <span class="snapshot-title">{{ t.lbl_fear_greed }}</span>
-                    <span class="snapshot-val" style="color: #10b981;">{{ fear_greed.label }}</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" style="width: {{ fear_greed.value }}%; background: #10b981;"></div>
-                </div>
-                <div class="snapshot-source">{{ 'Kaynak' if lang == 'tr' else 'Source' }}: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a></div>
-            </div>
-
-            <div class="snapshot-item">
-                <div class="snapshot-header">
-                    <span class="snapshot-title">{{ t.lbl_btc_dominance }}</span>
-                    <span class="snapshot-val">{{ "%.1f"|format(global_data.btc_dominance) }}%</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" style="width: {{ global_data.btc_dominance }}%; background: var(--primary-blue);"></div>
-                </div>
-            </div>
-
-            <div class="snapshot-item">
-                <div class="snapshot-header">
-                    <span class="snapshot-title">{{ t.lbl_eth_dominance }}</span>
-                    <span class="snapshot-val">{{ "%.1f"|format(global_data.eth_dominance) }}%</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" style="width: {{ global_data.eth_dominance }}%; background: #8b5cf6;"></div>
-                </div>
-            </div>
-
-            <div class="snapshot-item">
-                <div class="snapshot-header">
-                    <span class="snapshot-title">{{ t.lbl_market_status }}</span>
-                    <span class="snapshot-val" style="color: #10b981;">{{ volume_status.label }}</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" style="width: {{ volume_status.bar_percent }}%; background: #f59e0b;"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ALT HABERLER VE REHBER -->
-<div class="lower-grid">
-    <div class="card" style="padding: 16px;">
-        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">{{ t.title_how_to }}</h4>
-        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">{{ t.desc_how_to }}</p>
-        <div class="guide-grid">
-            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-rotate"></i></div><div class="guide-text"><h5>{{ t.guide_converter_title }}</h5><p>{{ t.guide_converter_desc }}</p></div></div>
-            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-calculator"></i></div><div class="guide-text"><h5>{{ t.guide_dca_title }}</h5><p>{{ t.guide_dca_desc }}</p></div></div>
-            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-chart-simple"></i></div><div class="guide-text"><h5>{{ t.guide_market_title }}</h5><p>{{ t.guide_market_desc }}</p></div></div>
-            <div class="guide-box"><div class="guide-icon"><i class="fa-solid fa-wallet"></i></div><div class="guide-text"><h5>{{ t.guide_portal_title }}</h5><p>{{ t.guide_portal_desc }}</p></div></div>
-        </div>
-    </div>
-</div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script>
-    // NOT: Eski "if (typeof i18nData !== 'undefined')" bloğu tamamen kaldırıldı -
-    // i18nData artık hiç tanımlı değil, bu kod hiçbir zaman çalışmıyordu (ölü kod).
-    // Aşağıdaki iki satır, grafik başlığının doğru dilde render edilmesi için
-    // Jinja'dan güvenli şekilde aktarılıyor.
-    const chartTrend24h = {{ t.chart_trend_24h | tojson }};
-    const chartTrendDaysTemplate = {{ t.chart_trend_days_template | tojson }};
-
     const jsonPricesRaw = document.createElement('div');
     jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
     let cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
@@ -343,7 +1160,12 @@
     jsonInfoRaw.innerHTML = '{{ coins_info | tojson | safe }}';
     const coinsInfo = JSON.parse(jsonInfoRaw.innerText);
 
-    function formatNumber(num, decimals = 2) {
+    function formatSmartPrice(num) {
+        if (num === null || num === undefined || isNaN(num)) return '0.00';
+        const abs = Math.abs(num);
+        let decimals = 2;
+        if (abs > 0 && abs < 0.0001) decimals = 8;
+        else if (abs > 0 && abs < 0.01) decimals = 6;
         return num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
@@ -351,41 +1173,95 @@
         location.reload();
     }
 
-    function scrollTicker(val) {
-        document.getElementById('tickerTrack').scrollBy({ left: val, behavior: 'smooth' });
-    }
-
     function switchRadarTab(tabName, btnElement) {
-        document.querySelectorAll('.radar-tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.radar-tab-btn').forEach(function(btn) { btn.classList.remove('active'); });
         btnElement.classList.add('active');
-
-        document.getElementById('radar-gainers').style.display = 'none';
-        document.getElementById('radar-losers').style.display = 'none';
-        document.getElementById('radar-trending').style.display = 'none';
-
-        document.getElementById('radar-' + tabName).style.display = 'flex';
+        ['gainers', 'losers', 'trending'].forEach(function(key) {
+            const el = document.getElementById('radar-' + key);
+            if (el) el.style.display = (key === tabName) ? 'table' : 'none';
+        });
     }
 
+    /* ================= QUICK CONVERTER WIDGET ================= */
+    let quickFiat = 'usd';
 
+    function setQuickFiat(fiat) {
+        quickFiat = fiat;
+        document.getElementById('fiat-usd-btn').classList.toggle('active', fiat === 'usd');
+        document.getElementById('fiat-try-btn').classList.toggle('active', fiat === 'try');
+        runQuickConverter();
+    }
+
+    function setQuickPreset(val, btnEl) {
+        document.getElementById('quick-conv-amount').value = val;
+        document.querySelectorAll('.qc-preset-btn').forEach(function(b) { b.classList.remove('active'); });
+        if (btnEl) btnEl.classList.add('active');
+        runQuickConverter();
+    }
+
+    function runQuickConverter() {
+        const coinId = document.getElementById('quick-conv-coin').value;
+        const amount = parseFloat(document.getElementById('quick-conv-amount').value);
+        const outEl = document.getElementById('quick-conv-output');
+        const rateEl = document.getElementById('quick-conv-rate');
+        const rates = cryptoPrices[coinId];
+        const info = coinsInfo[coinId];
+        if (!rates || !info) return;
+
+        const unitRate = quickFiat === 'usd' ? rates.usd : rates.try;
+        const symPrefix = quickFiat === 'usd' ? '$' : '₺';
+        const fiatCode = quickFiat.toUpperCase();
+
+        rateEl.innerText = '1 ' + info.symbol + ' = ' + symPrefix + formatSmartPrice(unitRate) + ' ' + fiatCode;
+        if (isNaN(amount) || amount < 0) {
+            outEl.innerText = symPrefix + '0.00';
+            return;
+        }
+        outEl.innerText = symPrefix + formatSmartPrice(amount * unitRate);
+    }
+
+    /* ================= HERO CHART ENGINE ================= */
     const ctx = document.getElementById('cryptoTrendChart').getContext('2d');
     let cryptoChart;
     let currentCoinId = 'bitcoin';
     let currentTimeframe = '1';
 
-    function updateChart(coinId, timeframe = '1') {
+    function selectHeroCoin(coinId, scrollTop) {
+        if (!coinsInfo[coinId]) return;
+        document.querySelectorAll('.coin-pill').forEach(function(pill) {
+            pill.classList.toggle('active', pill.getAttribute('data-coin-id') === coinId);
+        });
+        const qcSelect = document.getElementById('quick-conv-coin');
+        if (qcSelect) {
+            qcSelect.value = coinId;
+            runQuickConverter();
+        }
+        updateChart(coinId, currentTimeframe);
+        if (scrollTop) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function updateChart(coinId, timeframe) {
+        timeframe = timeframe || '1';
         currentCoinId = coinId;
         currentTimeframe = timeframe;
-        const coinName = coinsInfo[coinId].name;
+        const info = coinsInfo[coinId];
+        const live = cryptoPrices[coinId] || { usd: 0, usd_24h_change: 0 };
 
-        // DÜZELTME: eski kod "typeof currentLang !== 'undefined'" kontrolü yapıyordu
-        // ama currentLang artık hiçbir yerde tanımlı değil - bu yüzden İngilizce
-        // sayfada bile grafik başlığı hep Türkçe basılıyordu. Artık sunucudan
-        // gelen (lang'e göre doğru) metin şablonları kullanılıyor.
-        const timeframeText = timeframe === '1' ? chartTrend24h : chartTrendDaysTemplate.replace('{days}', timeframe);
-        document.getElementById('chart-title').innerText = coinName + ' ' + timeframeText;
+        document.getElementById('hero-coin-name').innerText = info.name;
+        document.getElementById('hero-coin-ticker').innerText = info.symbol + ' / USD';
+        document.getElementById('hero-coin-price').innerText = '$' + formatSmartPrice(live.usd);
+
+        const chg = live.usd_24h_change || 0;
+        const chgEl = document.getElementById('hero-coin-change');
+        chgEl.innerText = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '% 24h';
+        chgEl.className = 'hero-change-pill ' + (chg >= 0 ? 'up' : 'down');
+
         const chartIcon = document.getElementById('chart-coin-icon');
-        chartIcon.onerror = function () { this.onerror = null; this.src = coinsInfo[coinId].icon; };
-        chartIcon.src = coinsInfo[coinId].icon_small;
+        chartIcon.onerror = function() { this.onerror = null; this.src = info.icon; };
+        chartIcon.src = info.icon_small;
+        chartIcon.alt = info.name;
 
         fetch('/api/chart/' + coinId + '?days=' + timeframe)
             .then(function(response) { return response.json(); })
@@ -393,69 +1269,91 @@
                 if (cryptoChart) cryptoChart.destroy();
                 if (!data.prices || data.prices.length === 0) return;
 
-                const maxPrice = Math.max(...data.prices);
-                const minPrice = Math.min(...data.prices);
+                const maxPrice = Math.max.apply(null, data.prices);
+                const minPrice = Math.min.apply(null, data.prices);
                 const avgPrice = data.prices.reduce(function(a, b) { return a + b; }, 0) / data.prices.length;
 
-                document.getElementById('stat-max').innerText = '$' + formatNumber(maxPrice);
-                document.getElementById('stat-min').innerText = '$' + formatNumber(minPrice);
-                document.getElementById('stat-avg').innerText = '$' + formatNumber(avgPrice);
+                document.getElementById('stat-max').innerText = '$' + formatSmartPrice(maxPrice);
+                document.getElementById('stat-min').innerText = '$' + formatSmartPrice(minPrice);
+                document.getElementById('stat-avg').innerText = '$' + formatSmartPrice(avgPrice);
 
-                const isDark = typeof currentTheme !== 'undefined' && currentTheme === 'dark';
-                const lineColor = isDark ? '#60a5fa' : '#1b64f2';
-                const gridColor = isDark ? '#2a3447' : '#f3f4f6';
-                const tickColor = isDark ? '#9ca3af' : '#6b7280';
-
-                const gradient = ctx.createLinearGradient(0, 0, 0, 280);
-                if (isDark) {
-                    gradient.addColorStop(0, 'rgba(96, 165, 250, 0.35)');
-                    gradient.addColorStop(1, 'rgba(96, 165, 250, 0.0)');
-                } else {
-                    gradient.addColorStop(0, 'rgba(27, 100, 242, 0.25)');
-                    gradient.addColorStop(1, 'rgba(27, 100, 242, 0.0)');
-                }
+                const gradient = ctx.createLinearGradient(0, 0, 0, 235);
+                gradient.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+                gradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
 
                 cryptoChart = new Chart(ctx, {
                     type: 'line',
                     data: {
                         labels: data.labels,
                         datasets: [{
-                            label: 'Fiyat',
+                            label: info.symbol + ' (USD)',
                             data: data.prices,
-                            borderColor: lineColor,
+                            borderColor: '#F59E0B',
                             backgroundColor: gradient,
-                            borderWidth: 2.5,
-                            tension: 0.3,
+                            borderWidth: 2.25,
+                            tension: 0.25,
                             fill: true,
                             pointRadius: 0,
-                            pointHoverRadius: 5
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#F59E0B',
+                            pointHoverBorderColor: '#151921',
+                            pointHoverBorderWidth: 2
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#080A0E',
+                                borderColor: '#232936',
+                                borderWidth: 1,
+                                titleColor: '#8B95A5',
+                                bodyColor: '#F8FAFC',
+                                titleFont: { family: 'JetBrains Mono', size: 11 },
+                                bodyFont: { family: 'JetBrains Mono', size: 13, weight: '600' },
+                                padding: 10,
+                                displayColors: false,
+                                callbacks: {
+                                    label: function(item) { return '$' + formatSmartPrice(item.parsed.y); }
+                                }
+                            }
+                        },
                         scales: {
-                            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
-                            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } } }
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#8B95A5', font: { family: 'JetBrains Mono', size: 10.5 }, maxTicksLimit: 6 }
+                            },
+                            y: {
+                                position: 'right',
+                                grid: { color: '#232936' },
+                                ticks: {
+                                    color: '#8B95A5',
+                                    font: { family: 'JetBrains Mono', size: 10.5 },
+                                    callback: function(v) { return '$' + formatSmartPrice(v); }
+                                }
+                            }
                         }
                     }
                 });
             });
     }
 
-    function changeTimeframe(days) {
+    function changeTimeframe(days, btnEl) {
         document.querySelectorAll('.time-btn').forEach(function(btn) { btn.classList.remove('active'); });
-        if (window.event && window.event.target) window.event.target.classList.add('active');
+        if (btnEl) btnEl.classList.add('active');
         updateChart(currentCoinId, days);
     }
 
+    runQuickConverter();
     const urlParams = new URLSearchParams(window.location.search);
     const selectedCoinFromUrl = urlParams.get('coin');
     if (selectedCoinFromUrl && coinsInfo[selectedCoinFromUrl]) {
-        updateChart(selectedCoinFromUrl, '1');
+        selectHeroCoin(selectedCoinFromUrl, false);
     } else {
-        updateChart(currentCoinId, '1');
+        selectHeroCoin(currentCoinId, false);
     }
 </script>
 {% endblock %}
