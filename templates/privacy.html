@@ -22,11 +22,10 @@
 {% block content %}
 <div class="card legal-page">
     <h1>{{ t.footer_privacy }}</h1>
-    <!-- NOT: Bu tarihi her gerçek içerik güncellemesinde elle güncelleyin -->
-    <span class="updated-date">{{ 'Son güncelleme: 1 Aralık 2026' if lang == 'tr' else 'Last updated: December 1, 2026' }}</span>
+    <span class="updated-date">{{ 'Son güncelleme: 24 Aralık 2026' if lang == 'tr' else 'Last updated: December 24, 2026' }}</span>
 
     {% if lang == 'en' %}
-        <p>This Privacy Policy explains what information KryptoPanel ("we", "the site") collects when you visit, and how it is used. KryptoPanel is a personal, non-commercial calculation and information tool.</p>
+        <p>This Privacy Policy explains what information KryptoPanel ("we", "the site") collects when you visit, and how it is used. KryptoPanel is a free, ad-supported calculation and information tool.</p>
 
         <h2>1. Information We Do Not Collect</h2>
         <p>KryptoPanel does not require account creation, does not ask for your name, email address, or any personal identifiers to use the site's core tools (converter, DCA calculator, market data).</p>
@@ -59,11 +58,9 @@
         <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated revision date.</p>
 
         <h2>8. Contact</h2>
-        <p>Questions about this policy can be sent to
-        <!-- TODO: gerçek e-posta adresinizle değiştirin -->
-        <strong>kryptopanel.info@gmail.com</strong>.</p>
+        <p>Questions about this policy can be sent to <strong>kryptopanel.info@gmail.com</strong>.</p>
     {% else %}
-        <p>Bu Gizlilik Politikası, KryptoPanel'i ("biz", "site") ziyaret ettiğinizde hangi bilgilerin toplandığını ve bunların nasıl kullanıldığını açıklar. KryptoPanel, bireysel ve ticari olmayan bir hesaplama ve bilgilendirme aracıdır.</p>
+        <p>Bu Gizlilik Politikası, KryptoPanel'i ("biz", "site") ziyaret ettiğinizde hangi bilgilerin toplandığını ve bunların nasıl kullanıldığını açıklar. KryptoPanel, reklam destekli ve ücretsiz bir hesaplama ve bilgilendirme aracıdır.</p>
 
         <h2>1. Toplamadığımız Bilgiler</h2>
         <p>KryptoPanel, sitenin temel araçlarını (dönüştürücü, DCA hesaplayıcı, piyasa verileri) kullanmak için hesap oluşturmanızı, isim, e-posta adresi veya herhangi bir kişisel kimlik bilgisi vermenizi gerektirmez.</p>
@@ -96,9 +93,7 @@
         <p>Bu Gizlilik Politikasını zaman zaman güncelleyebiliriz. Değişiklikler, güncellenmiş bir revizyon tarihiyle bu sayfada yayınlanır.</p>
 
         <h2>8. İletişim</h2>
-        <p>Bu politika hakkındaki sorularınızı
-        <!-- TODO: gerçek e-posta adresinizle değiştirin -->
-        <strong>kryptopanel.info@gmail.com</strong> adresine gönderebilirsiniz.</p>
+        <p>Bu politika hakkındaki sorularınızı <strong>kryptopanel.info@gmail.com</strong> adresine gönderebilirsiniz.</p>
     {% endif %}
 </div>
 {% endblock %}
