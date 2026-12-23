@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Kripto Rehberi: Temel Bilgiler ve Hesaplama Yöntemleri{% endblock %}
-{% block seo_description %}Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.{% endblock %}
-{% block og_title %}Kripto Rehberi{% endblock %}
-{% block og_description %}Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.{% endblock %}
-{% block twitter_title %}Kripto Rehberi{% endblock %}
-{% block twitter_description %}Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.{% endblock %}
+{% block title %}{{ 'Kripto Rehberi: Temel Bilgiler ve Hesaplama Yöntemleri' if lang == 'tr' else 'Crypto Guides: Bitcoin, DCA & Market Fundamentals | KryptoPanel' }}{% endblock %}
+{% block seo_description %}{{ 'Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.' if lang == 'tr' else 'Clear, neutral cryptocurrency guides explaining Bitcoin, Dollar-Cost Averaging (DCA), market cap, and calculation methods.' }}{% endblock %}
+{% block og_title %}{{ 'Kripto Rehberi' if lang == 'tr' else 'Crypto Guides | KryptoPanel' }}{% endblock %}
+{% block og_description %}{{ 'Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.' if lang == 'tr' else 'Clear, neutral cryptocurrency guides explaining Bitcoin, Dollar-Cost Averaging (DCA), and market fundamentals.' }}{% endblock %}
+{% block twitter_title %}{{ 'Kripto Rehberi' if lang == 'tr' else 'Crypto Guides | KryptoPanel' }}{% endblock %}
+{% block twitter_description %}{{ 'Kripto para, Bitcoin ve DCA gibi konularda sade, tarafsız ve yatırım tavsiyesi içermeyen Türkçe rehberler.' if lang == 'tr' else 'Clear, neutral cryptocurrency guides explaining Bitcoin, DCA, and market fundamentals.' }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -85,9 +85,9 @@
 {% block hero %}
 <section class="subpage-hero">
     <div class="shell-inner">
-        <span class="subpage-eyebrow">EDİTORYAL REHBERLER</span>
-        <h1>Kripto Rehberi</h1>
-        <p>Kripto para dünyasındaki temel kavramları ve KryptoPanel araçlarının nasıl kullanılacağını sade bir dille anlatan rehberler. İçerikler bilgilendirme amaçlıdır, yatırım tavsiyesi içermez.</p>
+        <span class="subpage-eyebrow">{{ 'EDİTORYAL REHBERLER' if lang == 'tr' else 'EDITORIAL RESEARCH & GUIDES' }}</span>
+        <h1>{{ 'Kripto Rehberi' if lang == 'tr' else 'Crypto Guides' }}</h1>
+        <p>{{ 'Kripto para dünyasındaki temel kavramları ve KryptoPanel araçlarının nasıl kullanılacağını sade bir dille anlatan rehberler. İçerikler bilgilendirme amaçlıdır, yatırım tavsiyesi içermez.' if lang == 'tr' else 'Neutral, easy-to-follow guides covering Bitcoin, Dollar-Cost Averaging (DCA), and core crypto concepts. Educational content only, not financial advice.' }}</p>
     </div>
 </section>
 {% endblock %}
@@ -95,16 +95,16 @@
 {% block content %}
 <div class="guides-grid">
     {% for g in guides %}
-    <a class="guide-card" href="/tr/rehber/{{ g.slug }}">
+    <a class="guide-card" href="{{ '/tr/rehber/' if lang == 'tr' else '/en/guides/' }}{{ g.slug }}">
         <div>
             <div class="guide-card-top">
                 <span class="guide-card-num">{{ "%02d"|format(loop.index) }}</span>
-                <span class="guide-card-time">{{ g.minutes }} dk okuma</span>
+                <span class="guide-card-time">{{ g.minutes }} {{ 'dk okuma' if lang == 'tr' else 'min read' }}</span>
             </div>
             <h2>{{ g.title }}</h2>
             <p>{{ g.description }}</p>
         </div>
-        <span class="guide-card-cta">Rehberi oku <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        <span class="guide-card-cta">{{ 'Rehberi oku' if lang == 'tr' else 'Read guide' }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
     </a>
     {% endfor %}
 </div>

@@ -1,8 +1,9 @@
 from flask import Flask, render_template, jsonify, request, redirect, Response, abort
 from flask_compress import Compress
+from werkzeug.middleware.proxy_fix import ProxyFix
 from urllib.parse import urlparse
 from coin_icons import ICON_SVGS
-from guides import GUIDES
+from guides import GUIDES, GUIDES_EN
 import requests
 import os
 import re
@@ -12,6 +13,9 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 app = Flask(__name__)
+# Render reverse proxy arkasında X-Forwarded-Proto/Host başlıklarını doğru okuyup
+# canonical, hreflang ve sitemap URL'lerinin daima https:// üretmesini sağlar.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # HIZ: HTML/JSON/CSS/SVG yanıtlarını Brotli/Gzip ile sıkıştırır (ana sayfa HTML'i ~72 KB -> ~12 KB).
 # Statik dosyalar (favicon vb.) tarayıcıda 7 gün önbelleğe alınır.
@@ -835,6 +839,127 @@ def converter(lang):
     )
 
 
+@app.route('/<lang>/coin/<coin_id>')
+def coin_detail(lang, coin_id):
+    if lang not in SUPPORTED_LANGS:
+        return redirect(f'/{DEFAULT_LANG}/coin/{coin_id}')
+    coin = SUPPORTED_COINS.get(coin_id)
+    if coin is None:
+        abort(404)
+
+    crypto_data = get_crypto_data()
+    price = crypto_data.get(coin_id, {'usd': 0.0, 'try': 0.0, 'usd_24h_change': 0.0})
+    usd_rate = float(price.get('usd') or 0.0)
+    try_rate = float(price.get('try') or 0.0)
+    name, sym = coin['name'], coin['symbol']
+
+    coin_to_fiat_rows = [
+        {'qty': q, 'usd': q * usd_rate, 'try': q * try_rate}
+        for q in (0.01, 0.1, 0.5, 1, 5, 10, 50, 100)
+    ]
+
+    def _fmt_qty(val):
+        if val <= 0:
+            return "0"
+        if val >= 100:
+            return f"{val:,.2f}"
+        if val >= 1:
+            return f"{val:,.4f}"
+        return f"{val:,.6f}"
+
+    fiat_to_coin_rows = []
+    for usd_amt in (10, 50, 100, 500, 1000, 5000):
+        fiat_to_coin_rows.append({
+            'label': f"${usd_amt:,} USD",
+            'coins': _fmt_qty(usd_amt / usd_rate) if usd_rate > 0 else "0",
+        })
+    if lang == 'tr':
+        for try_amt in (1000, 5000, 10000, 50000, 100000):
+            fiat_to_coin_rows.append({
+                'label': f"₺{try_amt:,} TRY",
+                'coins': _fmt_qty(try_amt / try_rate) if try_rate > 0 else "0",
+            })
+
+    if lang == 'tr':
+        seo = {
+            'title': f"{name} ({sym}) Fiyatı: 1 {sym} Kaç TL ve Kaç Dolar? Canlı Grafik | KryptoPanel",
+            'description': f"Canlı {name} ({sym}) fiyatı, 1 {sym} kaç TL (₺{format_price(try_rate)}) ve kaç USD (${format_price(usd_rate)}) hesaplama aracı, 1G/7G/30G grafik ve hızlı dönüşüm tablosu.",
+            'h1': f"{name} ({sym}) Canlı Fiyatı ve Hesaplayıcı",
+            'sub': f"Anlık {name} ({sym}) USD / TRY kuru, canlı fiyat grafiği ve hızlı dönüşüm tablosu.",
+        }
+        faqs = [
+            (f"1 {name} ({sym}) şu an kaç TL ve kaç dolar?",
+             f"Güncel piyasa verilerine göre 1 {sym} yaklaşık ${format_price(usd_rate)} USD ve ₺{format_price(try_rate)} TRY seviyesindedir. Fiyatlar CoinMarketCap verileriyle periyodik olarak yenilenir."),
+            (f"{name} ({sym}) fiyat grafiği hangi aralıkları gösterir?",
+             f"Sayfadaki canlı grafik üzerinden {name} için son 24 saatlik (1G), 7 günlük (7G) ve 30 günlük (30G) fiyat hareketlerini, dönem içi en yüksek, en düşük ve ortalama değerleri inceleyebilirsiniz."),
+            (f"{name} için kademeli alım (DCA) hesaplaması yapabilir miyim?",
+             f"Evet. KryptoPanel DCA Hesaplayıcı sayfasından {name} ({sym}) seçerek farklı tarihlerdeki alımlarınızın ortalama maliyetini ve canlı kâr/zarar durumunu ücretsiz hesaplayabilirsiniz."),
+        ]
+    else:
+        seo = {
+            'title': f"{name} ({sym}) Price Today: Live {sym} to USD & TRY Converter & Chart | KryptoPanel",
+            'description': f"Live {name} ({sym}) price (${format_price(usd_rate)} USD / ₺{format_price(try_rate)} TRY), interactive {sym} calculator, 1D/7D/30D price chart, and conversion table.",
+            'h1': f"{name} ({sym}) Live Price & Converter",
+            'sub': f"Real-time {name} ({sym}) spot rate in USD and TRY, interactive trend chart, and conversion table.",
+        }
+        faqs = [
+            (f"What is the live price of 1 {name} ({sym}) today?",
+             f"Based on live market data, 1 {sym} is trading at approximately ${format_price(usd_rate)} USD (₺{format_price(try_rate)} TRY). Rates refresh periodically using CoinMarketCap data."),
+            (f"How do I convert {sym} to USD or TRY?",
+             f"Enter any {sym} amount into the calculator above or use the preset chips (0.1, 0.5, 1, 10) to see the instant USD and TRY spot equivalent."),
+            (f"Can I simulate a DCA strategy for {name}?",
+             f"Yes. Open the KryptoPanel DCA Calculator, select {name} ({sym}), and enter your purchase entries to calculate average cost basis and live PnL."),
+        ]
+
+    base_url = request.url_root.rstrip('/')
+    page_url = f"{base_url}/{lang}/coin/{coin_id}"
+    ld_blocks = [
+        json.dumps({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": TRANSLATIONS[lang]['menu_dashboard'], "item": f"{base_url}/{lang}/"},
+                {"@type": "ListItem", "position": 2, "name": TRANSLATIONS[lang]['menu_markets'], "item": f"{base_url}/{lang}/markets"},
+                {"@type": "ListItem", "position": 3, "name": f"{name} ({sym})", "item": page_url},
+            ],
+        }, ensure_ascii=False),
+        json.dumps({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": f"{name} ({sym}) Converter & Price Calculator",
+            "url": page_url,
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        }, ensure_ascii=False),
+        json.dumps({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in faqs
+            ],
+        }, ensure_ascii=False),
+    ]
+
+    return render_template(
+        'coin.html',
+        active_page='markets',
+        lang=lang,
+        t=TRANSLATIONS[lang],
+        coin_id=coin_id,
+        coin=coin,
+        price=price,
+        crypto_data=crypto_data,
+        coins_info=SUPPORTED_COINS,
+        seo=seo,
+        coin_to_fiat_rows=coin_to_fiat_rows,
+        fiat_to_coin_rows=fiat_to_coin_rows,
+        faqs=faqs,
+        ld_blocks=ld_blocks,
+    )
+
+
 @app.route('/<lang>/news')
 def news_removed(lang):
     # Haber bölümü kaldırıldı (kaynakların kullanım şartları ticari/otomatik kullanıma izin vermiyor).
@@ -848,12 +973,19 @@ def news_removed(lang):
 # Türkçe karşılığına yönlendirilir ve bu sayfalarda yanlış bir İngilizce hreflang bildirimi yapılmaz.
 # ---------------------------------------------------------------------------
 GUIDES_BY_SLUG = {g['slug']: g for g in GUIDES}
+GUIDES_EN_BY_SLUG = {g['slug']: g for g in GUIDES_EN}
 TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 
 def _tr_date(iso):
     year, month, day = (int(x) for x in iso.split('-'))
     return f"{day} {TR_MONTHS[month - 1]} {year}"
+
+
+def _en_date(iso):
+    year, month, day = (int(x) for x in iso.split('-'))
+    return f"{EN_MONTHS[month - 1]} {day}, {year}"
 
 
 def _plain_text(html):
@@ -865,11 +997,11 @@ def _guide_minutes(guide):
     return max(1, round(len(text.split()) / 200))
 
 
-def _guide_jsonld(guide, url):
+def _guide_jsonld(guide, url, lang='tr'):
     """Arama motorları için Article ve (varsa) FAQPage yapılandırılmış verisi."""
     blocks = [{
         "@context": "https://schema.org", "@type": "Article", "headline": guide['title'], "description": guide['description'],
-        "inLanguage": "tr", "datePublished": guide['published'], "dateModified": guide['updated'], "mainEntityOfPage": url,
+        "inLanguage": lang, "datePublished": guide['published'], "dateModified": guide['updated'], "mainEntityOfPage": url,
         "author": {"@type": "Organization", "name": "KryptoPanel"}, "publisher": {"@type": "Organization", "name": "KryptoPanel"},
     }]
     if guide.get('faq'):
@@ -897,15 +1029,37 @@ def guide_page(slug):
     url = request.url_root.rstrip('/') + request.path
     return render_template(
         'guide.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'], tr_only=True, guide=guide, toc=toc,
-        minutes=_guide_minutes(guide), updated_human=_tr_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url),
+        minutes=_guide_minutes(guide), updated_human=_tr_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url, 'tr'),
         related=[GUIDES_BY_SLUG[s] for s in guide.get('related', []) if s in GUIDES_BY_SLUG],
+    )
+
+
+@app.route('/en/guides')
+def guides_en_index():
+    guides = [dict(g, minutes=_guide_minutes(g)) for g in GUIDES_EN]
+    return render_template('guides_index.html', active_page='guide', lang='en', t=TRANSLATIONS['en'], tr_only=True, guides=guides)
+
+
+@app.route('/en/guides/<slug>')
+def guide_en_page(slug):
+    guide = GUIDES_EN_BY_SLUG.get(slug)
+    if guide is None:
+        abort(404)
+    toc = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', guide['body'])
+    if guide.get('faq'):
+        toc.append(('sss', 'Frequently Asked Questions'))
+    url = request.url_root.rstrip('/') + request.path
+    return render_template(
+        'guide.html', active_page='guide', lang='en', t=TRANSLATIONS['en'], tr_only=True, guide=guide, toc=toc,
+        minutes=_guide_minutes(guide), updated_human=_en_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url, 'en'),
+        related=[GUIDES_EN_BY_SLUG[s] for s in guide.get('related', []) if s in GUIDES_EN_BY_SLUG],
     )
 
 
 @app.route('/en/rehber', defaults={'slug': None})
 @app.route('/en/rehber/<slug>')
 def guide_en_redirect(slug):
-    return redirect('/tr/rehber' + (f'/{slug}' if slug else ''), code=301)
+    return redirect('/en/guides', code=301)
 
 
 @app.route('/<lang>/about')
@@ -1072,12 +1226,31 @@ def sitemap():
             for alt_lang in SUPPORTED_LANGS:
                 alt_loc = f"{request.url_root}{alt_lang}/{route['path']}"
                 xml += f'    <xhtml:link rel="alternate" hreflang="{alt_lang}" href="{alt_loc}"/>\n'
+            xml += f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/{route["path"]}"/>\n'
             xml += '  </url>\n'
 
-    # Rehber sayfaları yalnızca Türkçe: tek adres, hreflang karşılığı yok
+    # 15 coin x 2 dil = 30 adet canlı fiyat & dönüştürücü SEO sayfası
+    for coin_id in SUPPORTED_COINS:
+        for lang in SUPPORTED_LANGS:
+            loc = f"{request.url_root}{lang}/coin/{coin_id}"
+            xml += '  <url>\n'
+            xml += f'    <loc>{loc}</loc>\n'
+            xml += '    <changefreq>hourly</changefreq>\n'
+            xml += '    <priority>0.85</priority>\n'
+            for alt_lang in SUPPORTED_LANGS:
+                xml += f'    <xhtml:link rel="alternate" hreflang="{alt_lang}" href="{request.url_root}{alt_lang}/coin/{coin_id}"/>\n'
+            xml += f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/coin/{coin_id}"/>\n'
+            xml += '  </url>\n'
+
+    # Türkçe ve İngilizce rehber sayfaları
     xml += f'  <url>\n    <loc>{request.url_root}tr/rehber</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n'
     for g in GUIDES:
         xml += (f'  <url>\n    <loc>{request.url_root}tr/rehber/{g["slug"]}</loc>\n    <lastmod>{g["updated"]}</lastmod>\n'
+                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n')
+
+    xml += f'  <url>\n    <loc>{request.url_root}en/guides</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n'
+    for g in GUIDES_EN:
+        xml += (f'  <url>\n    <loc>{request.url_root}en/guides/{g["slug"]}</loc>\n    <lastmod>{g["updated"]}</lastmod>\n'
                 f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n')
 
     xml += '</urlset>'
@@ -1085,7 +1258,7 @@ def sitemap():
 
 
 # Neredeyse hiç değişmeyen yasal sayfalar tarayıcıda 1 saat önbelleğe alınır (fiyat sayfalarına dokunulmaz)
-CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact', 'guides_index', 'guide_page'}
+CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact', 'guides_index', 'guide_page', 'guides_en_index', 'guide_en_page'}
 
 
 @app.after_request

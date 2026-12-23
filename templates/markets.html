@@ -215,7 +215,7 @@
                 <tr>
                     <td class="mono" style="color: var(--text-muted); font-size: 12.5px;">{{ "%02d"|format(loop.index) }}</td>
                     <td>
-                        <a href="/{{ lang }}/?coin={{ coin_id }}" class="coin-cell-link">
+                        <a href="/{{ lang }}/coin/{{ coin_id }}" class="coin-cell-link">
                             <div class="coin-cell">
                                 <img src="{{ info.icon_small }}" onerror="this.onerror=null;this.src='{{ info.icon }}'" alt="{{ info.name }} ({{ info.symbol }})" width="30" height="30" loading="lazy">
                                 <div class="coin-name-group">
@@ -233,7 +233,7 @@
                         </span>
                     </td>
                     <td style="text-align: right;">
-                        <a href="/{{ lang }}/?coin={{ coin_id }}" class="action-btn-sm">
+                        <a href="/{{ lang }}/coin/{{ coin_id }}" class="action-btn-sm">
                             <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
                             <span>{{ t.btn_chart }}</span>
                         </a>

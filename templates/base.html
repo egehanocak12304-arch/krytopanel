@@ -28,10 +28,13 @@
     {% endif %}
 
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KryptoPanel">
     <meta property="og:url" content="{{ request.url_root }}{{ lang }}{{ request.path[3:] }}">
     <meta property="og:title" content="{% block og_title %}{{ t.meta_title }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}{{ t.meta_description }}{% endblock %}">
     <meta property="og:image" content="{{ request.url_root }}static/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:locale" content="{{ 'tr_TR' if lang == 'tr' else 'en_US' }}">
 
     <meta name="twitter:card" content="summary_large_image">
@@ -128,7 +131,7 @@
                     <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>
                     <li><a href="/{{ lang }}/dca" class="{% if active_page == 'dca' %}active{% endif %}">{{ t.menu_dca }}</a></li>
                     <li><a href="/{{ lang }}/converter" class="{% if active_page == 'converter' %}active{% endif %}">{{ t.menu_converter }}</a></li>
-                    {% if lang == 'tr' %}<li><a href="/tr/rehber" class="{% if active_page == 'guide' %}active{% endif %}">Rehber</a></li>{% endif %}
+                    <li><a href="{{ '/tr/rehber' if lang == 'tr' else '/en/guides' }}" class="{% if active_page == 'guide' %}active{% endif %}">{{ 'Rehber' if lang == 'tr' else 'Guides' }}</a></li>
                 </ul>
             </nav>
 
@@ -172,7 +175,7 @@
                 </div>
 
                 <div class="footer-links">
-                    {% if lang == 'tr' %}<a href="/tr/rehber">Rehber</a>{% endif %}
+                    <a href="{{ '/tr/rehber' if lang == 'tr' else '/en/guides' }}">{{ 'Rehber' if lang == 'tr' else 'Guides' }}</a>
                     <a href="/{{ lang }}/about">{{ t.footer_about }}</a>
                     <a href="/{{ lang }}/privacy">{{ t.footer_privacy }}</a>
                     <a href="/{{ lang }}/risk-disclaimer">{{ t.footer_risk }}</a>
@@ -226,7 +229,11 @@
             const currentLang = currentPath.startsWith('/en') ? 'en' : 'tr';
             const nextLang = currentLang === 'tr' ? 'en' : 'tr';
             if (currentPath.indexOf('/rehber') !== -1) {
-                window.location.href = '/' + nextLang + '/';
+                window.location.href = '/en/guides';
+                return;
+            }
+            if (currentPath.indexOf('/guides') !== -1) {
+                window.location.href = '/tr/rehber';
                 return;
             }
             window.location.href = currentPath.replace('/' + currentLang, '/' + nextLang);
@@ -273,32 +280,28 @@
         }, 1000);
     </script>
 
-    <!-- Organization schema -->
+    <!-- Organization & WebSite structured data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "KryptoPanel",
       "url": "{{ request.url_root }}",
-      "logo": "{{ request.url_root }}static/favicon.svg",
-      "sameAs": []
+      "logo": "{{ request.url_root }}static/logo.png"
     }
     </script>
 
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "FinancialProduct",
+      "@type": "WebSite",
       "name": "KryptoPanel",
-      "url": "{{ request.url_root }}{{ lang }}{{ request.path[3:] }}",
-      "description": "{{ t.meta_description }}",
-      "brand": {
-        "@type": "Brand",
-        "name": "KryptoPanel"
-      }
+      "url": "{{ request.url_root }}{{ lang }}/",
+      "inLanguage": "{{ lang }}"
     }
     </script>
 
+    {% block extra_jsonld %}{% endblock %}
     {% block extra_js %}{% endblock %}
 </body>
 </html>

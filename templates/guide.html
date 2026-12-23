@@ -223,19 +223,19 @@
 <section class="subpage-hero">
     <div class="shell-inner">
         <div class="guide-article" style="margin: 0 auto;">
-            <nav class="guide-breadcrumb" aria-label="Sayfa yolu">
-                <a href="/tr/">Ana Sayfa</a>
+            <nav class="guide-breadcrumb" aria-label="{{ 'Sayfa yolu' if lang == 'tr' else 'Breadcrumb' }}">
+                <a href="/{{ lang }}/">{{ 'Ana Sayfa' if lang == 'tr' else 'Home' }}</a>
                 <span>›</span>
-                <a href="/tr/rehber">Rehber</a>
+                <a href="{{ '/tr/rehber' if lang == 'tr' else '/en/guides' }}">{{ 'Rehber' if lang == 'tr' else 'Guides' }}</a>
             </nav>
             <h1>{{ guide.title }}</h1>
             <p>{{ guide.description }}</p>
             <div class="guide-hero-meta">
-                <span>Hazırlayan: KryptoPanel</span>
+                <span>{{ 'Hazırlayan: KryptoPanel' if lang == 'tr' else 'By KryptoPanel' }}</span>
                 <span class="meta-dot">·</span>
-                <span>Son güncelleme: {{ updated_human }}</span>
+                <span>{{ ('Son güncelleme: ' if lang == 'tr' else 'Updated: ') }}{{ updated_human }}</span>
                 <span class="meta-dot">·</span>
-                <span>{{ minutes }} dk okuma</span>
+                <span>{{ minutes }} {{ 'dk okuma' if lang == 'tr' else 'min read' }}</span>
             </div>
         </div>
     </div>
@@ -244,8 +244,8 @@
 
 {% block content %}
 <article class="card guide-article">
-    <nav class="guide-toc" aria-label="İçindekiler">
-        <strong>İçindekiler</strong>
+    <nav class="guide-toc" aria-label="{{ 'İçindekiler' if lang == 'tr' else 'Table of contents' }}">
+        <strong>{{ 'İçindekiler' if lang == 'tr' else 'Table of Contents' }}</strong>
         <ul>
             {% for anchor, label in toc %}
             <li><a href="#{{ anchor }}">{{ label|striptags }}</a></li>
@@ -262,7 +262,7 @@
 
     {% if guide.faq %}
     <section class="guide-faq">
-        <h2 id="sss">Sık sorulan sorular</h2>
+        <h2 id="sss">{{ 'Sık sorulan sorular' if lang == 'tr' else 'Frequently Asked Questions' }}</h2>
         {% for question, answer in guide.faq %}
         <h3>{{ question }}</h3>
         <p>{{ answer }}</p>
@@ -270,14 +270,18 @@
     </section>
     {% endif %}
 
+    {% if lang == 'tr' %}
     <p class="guide-disclaimer">Bu içerik yalnızca bilgilendirme ve eğitim amaçlıdır; finansal, yatırım, vergi ya da hukuki tavsiye değildir. Kripto paralar yüksek risk taşır ve yatırdığınız paranın bir kısmını ya da tamamını kaybedebilirsiniz. Ayrıntılar için <a href="/tr/risk-disclaimer">Risk Uyarısı</a> sayfamıza bakın.</p>
+    {% else %}
+    <p class="guide-disclaimer">This content is for informational and educational purposes only and does not constitute financial, investment, tax, or legal advice. Cryptocurrencies carry high risk. See our <a href="/en/risk-disclaimer">Risk Disclaimer</a> for details.</p>
+    {% endif %}
 
     {% if related %}
     <section class="guide-related">
-        <h2>İlgili rehberler</h2>
+        <h2>{{ 'İlgili rehberler' if lang == 'tr' else 'Related Guides' }}</h2>
         <div class="guide-related-grid">
             {% for r in related %}
-            <a href="/tr/rehber/{{ r.slug }}">{{ r.title }}</a>
+            <a href="{{ '/tr/rehber/' if lang == 'tr' else '/en/guides/' }}{{ r.slug }}">{{ r.title }}</a>
             {% endfor %}
         </div>
     </section>

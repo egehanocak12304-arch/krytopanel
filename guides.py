@@ -242,3 +242,106 @@ GUIDES = [
         ],
     },
 ]
+
+GUIDES_EN = [
+    {
+        'slug': 'what-is-dca',
+        'title': 'What Is Dollar-Cost Averaging (DCA) in Crypto? Formula & Examples',
+        'description': 'Learn how Dollar-Cost Averaging (DCA) works in Bitcoin and crypto investing, how to calculate average cost basis, and its pros and risks.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['what-is-bitcoin', 'what-is-cryptocurrency'],
+        'tool': {
+            'text': 'Test your own recurring purchase history and see your exact average cost basis.',
+            'label': 'Open DCA Calculator',
+            'url': '/en/dca',
+        },
+        'body': """
+<p class="lead"><strong>Dollar-Cost Averaging (DCA)</strong> is an accumulation method where you invest a fixed dollar amount into an asset at regular intervals (weekly or monthly) regardless of its short-term price. Instead of trying to time market tops and bottoms, DCA spreads your entry price across multiple market conditions.</p>
+
+<h2 id="how-dca-works">How does DCA work in crypto?</h2>
+<p>When prices drop, your fixed dollar budget buys more units of <a href="/en/coin/bitcoin">Bitcoin</a> or <a href="/en/coin/ethereum">Ethereum</a>. When prices rise, the same budget buys fewer units. Over time, your weighted average purchase price smooths out short-term volatility.</p>
+
+<h2 id="dca-formula">Average cost basis formula</h2>
+<div class="formula">Average Cost Basis = Total Dollars Invested ÷ Total Coins Acquired</div>
+<p>For example, if you invest $100 three times at prices of $50,000, $40,000, and $60,000, you spend $300 total and acquire 0.006167 BTC — giving an average cost of <strong>$48,649</strong> instead of the simple mean of $50,000.</p>
+
+<h2 id="pros-and-risks">Benefits and limitations</h2>
+<ul>
+<li><strong>Removes emotional timing:</strong> Fixed schedules reduce panic selling and FOMO buying.</li>
+<li><strong>Works with small budgets:</strong> You do not need a large lump sum to start tracking an accumulation plan.</li>
+<li><strong>Does not guarantee profit:</strong> If an asset declines permanently, DCA lowers average cost but still results in a loss.</li>
+</ul>
+""",
+        'faq': [
+            ("Is DCA better than lump-sum investing?", "Historically, lump-sum investing can outperform in strong bull markets because capital is deployed earlier, while DCA reduces downside regret and volatility risk."),
+            ("How often should you DCA into crypto?", "Most investors use weekly or monthly schedules aligned with their paycheck. Consistency matters more than picking a specific weekday."),
+            ("Can I calculate DCA for altcoins too?", "Yes. KryptoPanel's free DCA Calculator supports Bitcoin, Ethereum, Solana, XRP, and 11 other major cryptocurrencies."),
+        ],
+    },
+    {
+        'slug': 'what-is-bitcoin',
+        'title': 'What Is Bitcoin (BTC)? How It Works, Supply Cap & Halving Explained',
+        'description': 'A clear, neutral guide to how Bitcoin works, why its supply is capped at 21 million BTC, what halving means, and how to track live BTC prices.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['what-is-dca', 'what-is-cryptocurrency'],
+        'tool': {
+            'text': 'Check live Bitcoin USD & TRY spot rates, 30-day charts, and instant conversions.',
+            'label': 'View Live Bitcoin Price',
+            'url': '/en/coin/bitcoin',
+        },
+        'body': """
+<p class="lead"><strong>Bitcoin (BTC)</strong> is the first decentralized digital currency, introduced in 2009 to allow peer-to-peer value transfers without relying on a central bank or payment intermediary.</p>
+
+<h2 id="supply-cap">Why is Bitcoin limited to 21 million?</h2>
+<p>Bitcoin's protocol enforces a hard supply cap of <strong>21 million coins</strong>. Every coin is divisible into 100 million smaller units called <em>satoshis</em>, meaning you can buy or transfer small fractions rather than a full BTC.</p>
+
+<h2 id="halving">What is the Bitcoin Halving?</h2>
+<p>Approximately every four years (every 210,000 blocks), the block reward paid to miners is cut in half. This event — known as the <strong>halving</strong> — slows down the issuance of new Bitcoin until the final satoshi is mined around the year 2140.</p>
+
+<h2 id="tracking">How to track Bitcoin prices</h2>
+<ul>
+<li>Use the <a href="/en/coin/bitcoin">Bitcoin Price &amp; Converter page</a> for live USD/TRY rates and quick conversion tables.</li>
+<li>Compare BTC against 14 top altcoins on the <a href="/en/markets">Live Markets</a> page.</li>
+<li>Model long-term accumulation with the <a href="/en/dca">DCA Calculator</a>.</li>
+</ul>
+""",
+        'faq': [
+            ("Do I need to buy 1 full Bitcoin?", "No. Bitcoin is divisible to 8 decimal places (100 million satoshis), so you can purchase any small fraction."),
+            ("What determines Bitcoin's price?", "Bitcoin trades 24/7 on global exchanges; its price is driven by spot supply and demand, macroeconomic liquidity, ETF flows, and market sentiment."),
+            ("Is Bitcoin the same as blockchain?", "No. Blockchain is the underlying distributed ledger technology; Bitcoin is the cryptocurrency network running on top of it."),
+        ],
+    },
+    {
+        'slug': 'what-is-cryptocurrency',
+        'title': 'What Is Cryptocurrency? Beginner Guide to Market Cap, Volatility & Risk',
+        'description': 'Understand what cryptocurrencies are, how market capitalization and dominance work, and key risks every beginner should know.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['what-is-bitcoin', 'what-is-dca'],
+        'tool': {
+            'text': 'Convert any of the top 15 cryptocurrencies to USD, TRY, or other coins instantly.',
+            'label': 'Open Crypto Converter',
+            'url': '/en/converter',
+        },
+        'body': """
+<p class="lead">A <strong>cryptocurrency</strong> is a digital asset secured by cryptography and recorded on a public blockchain ledger. Unlike traditional currencies issued by central banks, most crypto networks operate on decentralized nodes worldwide.</p>
+
+<h2 id="market-cap">Understanding Market Cap and Dominance</h2>
+<div class="formula">Market Cap = Circulating Supply × Current Coin Price</div>
+<p>A coin's unit price alone does not tell you how large a project is. Always look at <strong>Market Capitalization</strong> and <strong>BTC Dominance</strong> (Bitcoin's share of total crypto market value) to judge relative size and risk.</p>
+
+<h2 id="key-risks">Key risks to keep in mind</h2>
+<ul>
+<li><strong>High volatility:</strong> Double-digit daily price swings are common across crypto markets.</li>
+<li><strong>Custody risk:</strong> Losing private keys or using unregulated platforms can result in permanent loss of funds.</li>
+<li><strong>No guaranteed returns:</strong> Treat calculators and historical data strictly as informational tools, never as financial advice.</li>
+</ul>
+""",
+        'faq': [
+            ("Why do crypto markets trade 24/7?", "Because crypto networks are decentralized and global, exchanges operate continuously without stock-market opening or closing hours."),
+            ("What is the Fear & Greed Index?", "It is a composite sentiment score from 0 (Extreme Fear) to 100 (Extreme Greed) derived from volatility, momentum, and market volume."),
+        ],
+    },
+]

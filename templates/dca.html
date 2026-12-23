@@ -170,6 +170,41 @@
         </div>
     </div>
 </div>
+
+<!-- SEO Explanatory Block (Eliminates Thin Content) -->
+<section class="card" style="margin-top: 28px;">
+    {% if lang == 'tr' %}
+    <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 10px;">DCA (Ortalama Maliyet) Hesaplama Formülü</h2>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 12px;">
+        Dolar Maliyet Ortalaması (DCA), farklı fiyat seviyelerinden yapılan kademeli alımların ağırlıklı ortalama maliyetini bulmanızı sağlar. Toplam yatırılan tutar, elde edilen toplam coin miktarına bölünerek gerçek başabaş (break-even) fiyatınız hesaplanır.
+    </p>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+        Ayrıntılı örnekler ve strateji karşılaştırması için <a href="/tr/rehber/dca-nedir" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">DCA Nedir? Rehberimizi</a> okuyabilir, canlı fiyatlar için <a href="/tr/coin/bitcoin" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Bitcoin (BTC)</a> veya <a href="/tr/markets" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Piyasalar</a> sayfasına geçebilirsiniz.
+    </p>
+    {% else %}
+    <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 10px;">How Average Cost Basis (DCA) Is Calculated</h2>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 12px;">
+        Dollar-Cost Averaging (DCA) divides your total capital invested across multiple entries by the total cryptocurrency units acquired, giving your true weighted average cost basis and live unrealized PnL.
+    </p>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+        Read our <a href="/en/guides/what-is-dca" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">What Is DCA? Guide</a> for worked examples, or check live <a href="/en/coin/bitcoin" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Bitcoin (BTC)</a> and <a href="/en/markets" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Live Markets</a> prices.
+    </p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_jsonld %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "{{ t.dca_heading }}",
+  "url": "{{ request.url_root }}{{ lang }}/dca",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+}
+</script>
 {% endblock %}
 
 {% block extra_js %}
