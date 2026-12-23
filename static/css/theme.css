@@ -83,6 +83,7 @@
 
 html {
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 body {
@@ -94,8 +95,16 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+/* Keep Google AdSense auto-placed units from overflowing mobile viewports */
+.google-auto-placed,
+ins.adsbygoogle {
+    max-width: 100% !important;
+    overflow-x: clip;
 }
 
 .mono {
@@ -602,8 +611,11 @@ body {
    ========================================================================== */
 @media (max-width: 960px) {
     .shell-inner {
-        padding-left: 20px;
-        padding-right: 20px;
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+    .site-header {
+        position: static;
     }
     .nav-bar-inner {
         flex-wrap: wrap;
@@ -614,7 +626,7 @@ body {
     .nav-links {
         order: 3;
         width: 100%;
-        gap: 20px;
+        gap: 18px;
         overflow-x: auto;
         scrollbar-width: none;
         border-top: 1px solid var(--obsidian-border);
@@ -622,8 +634,8 @@ body {
     }
     .nav-links::-webkit-scrollbar { display: none; }
     .nav-links a {
-        height: 44px;
-        font-size: 13.5px;
+        height: 42px;
+        font-size: 13px;
     }
     .ribbon-timers {
         display: none;
@@ -632,26 +644,31 @@ body {
 
 @media (max-width: 640px) {
     .shell-inner {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+    .ribbon-metrics {
+        gap: 12px;
+        font-size: 11px;
     }
     .hero-band {
-        padding: 24px 0 32px;
+        padding: 18px 0 24px;
     }
     .subpage-hero {
-        padding: 20px 0;
+        padding: 18px 0;
     }
     .subpage-hero h1 {
-        font-size: 22px;
+        font-size: 21px;
     }
     .editorial-body {
-        padding: 24px 0 40px;
+        padding: 20px 0 36px;
     }
     .card {
-        padding: 18px;
+        padding: 16px;
+        min-width: 0;
     }
     .brand-wordmark {
-        font-size: 17px;
+        font-size: 16px;
     }
     .footer-links {
         gap: 14px;

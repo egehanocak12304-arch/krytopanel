@@ -19,6 +19,7 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
     }
 
     .hero-title-line {
@@ -41,8 +42,16 @@
         gap: 8px;
         overflow-x: auto;
         scrollbar-width: none;
+        width: 100%;
         max-width: 100%;
+        min-width: 0;
         padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+    }
+    @media (min-width: 1081px) {
+        .hero-coin-pills {
+            width: auto;
+        }
     }
     .hero-coin-pills::-webkit-scrollbar { display: none; }
 
@@ -106,6 +115,8 @@
         flex-direction: column;
         justify-content: space-between;
         gap: 20px;
+        min-width: 0;
+        width: 100%;
     }
 
     /* Hero Chart Header */
@@ -816,14 +827,45 @@
     }
 
     @media (max-width: 640px) {
+        .hero-top-row {
+            gap: 12px;
+            margin-bottom: 16px;
+        }
         .hero-title-line h1 {
-            font-size: 24px;
+            font-size: 21px;
+        }
+        .coin-pill {
+            padding: 6px 11px;
+            gap: 6px;
+            font-size: 11.5px;
         }
         .hero-price-val {
-            font-size: 26px;
+            font-size: 24px;
+        }
+        .hero-chart-canvas-wrap {
+            height: 200px;
+        }
+        .hero-chart-stats {
+            gap: 10px;
+        }
+        .hero-stat-value {
+            font-size: 12.5px;
         }
         .obsidian-panel {
-            padding: 18px;
+            padding: 16px;
+            gap: 16px;
+        }
+        .qc-output-val {
+            font-size: 22px;
+        }
+        .radar-tabs {
+            gap: 14px;
+        }
+        .radar-tab-btn {
+            font-size: 12.5px;
+        }
+        .radar-table td {
+            padding: 11px 6px;
         }
         .tools-grid {
             grid-template-columns: 1fr;
