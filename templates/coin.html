@@ -468,6 +468,8 @@
 {% endblock %}
 
 {% block content %}
+{% with slot_name='leaderboard' %}{% include '_ad_slot.html' %}{% endwith %}
+
 <!-- Quick Conversion Tables (High-Value Long-Tail SEO) -->
 <section class="tables-grid">
     <div class="card">

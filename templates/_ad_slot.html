@@ -1,0 +1,18 @@
+{# Manuel Google AdSense görüntülü reklam yuvası.
+   Render > Environment altında ADSENSE_SLOT_LEADERBOARD (veya ADSENSE_SLOT_INARTICLE)
+   tanımlandığında aktif olur; tanımlı değilse boş kutu göstermez (Otomatik Reklamlar çalışmaya devam eder). #}
+{% set _slot_id = ad_slots.get(slot_name, '') if ad_slots is defined else '' %}
+{% if _slot_id %}
+<aside class="ad-slot-band" aria-label="{{ 'Reklam' if lang == 'tr' else 'Advertisement' }}">
+    <span class="ad-slot-label">{{ 'REKLAM' if lang == 'tr' else 'ADVERTISEMENT' }}</span>
+    <div class="ad-slot-frame">
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-4409199669777905"
+             data-ad-slot="{{ _slot_id }}"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+</aside>
+{% endif %}

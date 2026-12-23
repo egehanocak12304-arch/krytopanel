@@ -260,6 +260,8 @@
         <a href="{{ guide.tool.url }}">{{ guide.tool.label }} →</a>
     </div>
 
+    <div style="margin-top: 22px;">{% with slot_name='inarticle' %}{% include '_ad_slot.html' %}{% endwith %}</div>
+
     {% if guide.faq %}
     <section class="guide-faq">
         <h2 id="sss">{{ 'Sık sorulan sorular' if lang == 'tr' else 'Frequently Asked Questions' }}</h2>

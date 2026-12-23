@@ -241,6 +241,73 @@ GUIDES = [
             ("Bitcoin satın almak için 1 BTC'ye sahip olmak gerekir mi?", "Hayır. Bitcoin 100 milyon satoshiye bölünebildiği için küçük kesirler de alınıp gönderilebilir."),
         ],
     },
+    {
+        'slug': 'kripto-kar-zarar-hesaplama',
+        'title': 'Kripto Kâr Zarar Hesaplama Nasıl Yapılır? Formül, Yüzde (ROI) ve Örnekler',
+        'description': 'Bitcoin ve altcoin alım-satımında net kâr/zarar (PnL) ve yüzde getiri (ROI) nasıl hesaplanır? Komisyon etkisi, ortalama maliyet ve pratik örnekler.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['dca-nedir', 'bitcoin-dominansi-ve-korku-endeksi'],
+        'tool': {
+            'text': 'Birden fazla fiyattan yaptığınız alımların ortalama maliyetini ve canlı kâr/zararını hesaplayın.',
+            'label': 'DCA & Kâr Hesaplayıcıyı Aç',
+            'url': '/tr/dca',
+        },
+        'body': """
+<p class="lead">Kripto para yatırımlarında gerçek kazancı ya da kaybı görmek için yalnızca fiyata bakmak yetmez; <strong>toplam maliyet</strong>, <strong>eldeki coin adedi</strong> ve <strong>yüzde getiri (ROI)</strong> birlikte hesaplanmalıdır.</p>
+
+<h2 id="kar-zarar-formulu">Kripto kâr zarar (PnL) formülü</h2>
+<div class="formula">Net Kâr / Zarar = (Güncel Fiyat − Ortalama Alış Fiyatı) × Coin Miktarı</div>
+<p>Yüzde getiri (ROI) ise net kârın toplam yatırılan tutara bölünmesiyle bulunur:</p>
+<div class="formula">ROI (%) = (Net Kâr / Toplam Yatırım) × 100</div>
+
+<h2 id="ornek-hesaplama">Örnek Bitcoin kâr hesaplaması</h2>
+<p>Örneğin <a href="/tr/coin/bitcoin">Bitcoin (BTC)</a> fiyatı 60.000$ iken 1.200$ tutarında alım yaptığınızda elinizde <strong>0,02 BTC</strong> olur. Fiyat 75.000$'a çıktığında güncel değer 1.500$, net kâr <strong>+300$</strong> ve ROI <strong>+%25</strong> olur.</p>
+
+<h2 id="parcali-alim">Farklı fiyatlardan alım yaptıysanız</h2>
+<p>Tek sefer yerine birkaç farklı fiyattan alım yaptıysanız önce ağırlıklı ortalama maliyetinizi bulmanız gerekir. <a href="/tr/dca">DCA Hesaplayıcı</a> bu hesabı canlı piyasa fiyatıyla otomatik yapar; anlık USD/TRY karşılıkları için <a href="/tr/converter">Kripto Dönüştürücü</a> aracını kullanabilirsiniz.</p>
+""",
+        'faq': [
+            ("Kriptoda PnL ne demektir?", "PnL (Profit and Loss), bir pozisyondaki net kâr veya zarar tutarını ifade eder. Satış yapılmadıysa 'gerçekleşmemiş (unrealized) PnL' olarak adlandırılır."),
+            ("Borsa komisyonları kâr hesabını nasıl etkiler?", "Alış ve satışta ödenen yüzde komisyonlar (genellikle %0,1–%0,2) toplam maliyete eklenmeli ve net kârdan düşülmelidir."),
+            ("TRY bazında kâr hesaplarken neye dikkat edilmeli?", "Kripto paralar küresel olarak USD bazında fiyatlandığı için TL bazlı getiri hem coin fiyatından hem de USD/TRY kur hareketinden etkilenir."),
+        ],
+    },
+    {
+        'slug': 'bitcoin-dominansi-ve-korku-endeksi',
+        'title': 'Bitcoin Dominansı (BTC.D) ve Korku-Açgözlülük Endeksi Nedir? Nasıl Yorumlanır?',
+        'description': 'Bitcoin dominansı neden yükselir veya düşer? Korku ve Açgözlülük Endeksi (Fear & Greed) 0–100 aralığında piyasa psikolojisini nasıl ölçer?',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['bitcoin-nedir', 'kripto-kar-zarar-hesaplama'],
+        'tool': {
+            'text': 'Canlı Fear & Greed göstergesini ve BTC/ETH dominans dağılımını ana panelde inceleyin.',
+            'label': 'Canlı Piyasa Özeti',
+            'url': '/tr/',
+        },
+        'body': """
+<p class="lead">Kripto piyasasının genel yönünü anlamak için tek bir coin grafiğine bakmak yerine <strong>Bitcoin Dominansı (BTC.D)</strong> ve <strong>Korku &amp; Açgözlülük Endeksi</strong> gibi makro göstergeleri birlikte okumak daha sağlıklı bir resim sunar.</p>
+
+<h2 id="btc-dominansi">Bitcoin Dominansı (BTC.D) nedir?</h2>
+<div class="formula">BTC Dominansı (%) = (Bitcoin Piyasa Değeri ÷ Toplam Kripto Piyasa Değeri) × 100</div>
+<p>Dominans yükselirken sermaye genellikle altcoinlerden çıkıp <a href="/tr/coin/bitcoin">Bitcoin</a>'e yönelir. Dominans düşerken ve toplam hacim artarken <a href="/tr/coin/ethereum">Ethereum</a> ve büyük altcoinlerde göreceli güçlenme görülebilir.</p>
+
+<h2 id="korku-endeksi">Korku ve Açgözlülük Endeksi nasıl okunur?</h2>
+<ul>
+<li><strong>0 – 24 (Aşırı Korku):</strong> Piyasada panik ve satış baskısının yüksek olduğu dönemleri yansıtır.</li>
+<li><strong>25 – 49 (Korku):</strong> Yatırımcıların temkinli davrandığı bölge.</li>
+<li><strong>50 – 74 (Açgözlülük):</strong> Risk iştahının ve alım momentumunun arttığı dönem.</li>
+<li><strong>75 – 100 (Aşırı Açgözlülük):</strong> Aşırı ısınma ve sert düzeltme riskinin yükseldiği bölge.</li>
+</ul>
+
+<h2 id="nasil-kullanilir">Bu verileri nasıl takip edebilirsiniz?</h2>
+<p>KryptoPanel <a href="/tr/">Canlı Dashboard</a> ekranında hem <strong>Fear &amp; Greed</strong> göstergesini hem de BTC, ETH ve diğer altcoinlerin anlık dominans oranlarını tek bakışta takip edebilirsiniz.</p>
+""",
+        'faq': [
+            ("Bitcoin dominansı tek başına alım-satım sinyali midir?", "Hayır. Dominans, Bitcoin fiyatı yükselirken de düşerken de artabilir; her zaman toplam piyasa değeri ve hacimle birlikte değerlendirilmelidir."),
+            ("Korku ve Açgözlülük Endeksi günde kaç kez güncellenir?", "Alternative.me tarafından yayınlanan endeks günlük olarak volatilite, piyasa momentumu, hacim ve dominans verilerinden hesaplanır."),
+        ],
+    },
 ]
 
 GUIDES_EN = [
@@ -342,6 +409,68 @@ GUIDES_EN = [
         'faq': [
             ("Why do crypto markets trade 24/7?", "Because crypto networks are decentralized and global, exchanges operate continuously without stock-market opening or closing hours."),
             ("What is the Fear & Greed Index?", "It is a composite sentiment score from 0 (Extreme Fear) to 100 (Extreme Greed) derived from volatility, momentum, and market volume."),
+        ],
+    },
+    {
+        'slug': 'how-to-calculate-crypto-profit-and-loss',
+        'title': 'How to Calculate Crypto Profit and Loss (PnL): Formula, ROI & Examples',
+        'description': 'Step-by-step guide to calculating cryptocurrency profit, loss (PnL), percentage ROI, and weighted average cost basis with real Bitcoin examples.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['what-is-dca', 'bitcoin-dominance-and-fear-greed-index'],
+        'tool': {
+            'text': 'Enter your multiple buy entries to compute exact average cost basis and live unrealized PnL.',
+            'label': 'Open DCA & PnL Calculator',
+            'url': '/en/dca',
+        },
+        'body': """
+<p class="lead">Calculating true <strong>crypto profit and loss (PnL)</strong> requires tracking your total capital invested, exact coin quantity acquired, and percentage return on investment (ROI) rather than guessing from spot price moves alone.</p>
+
+<h2 id="pnl-formula">Crypto PnL and ROI formulas</h2>
+<div class="formula">Net Profit / Loss = (Current Price − Average Entry Price) × Coin Quantity</div>
+<div class="formula">ROI (%) = (Net Profit / Total Invested) × 100</div>
+
+<h2 id="worked-example">Worked Bitcoin profit example</h2>
+<p>Suppose you invest $1,200 into <a href="/en/coin/bitcoin">Bitcoin (BTC)</a> at $60,000, acquiring <strong>0.02 BTC</strong>. If BTC rises to $75,000, your position value becomes $1,500 — a net profit of <strong>+$300</strong> and an ROI of <strong>+25%</strong> (before exchange fees).</p>
+
+<h2 id="multiple-entries">Handling multiple entries</h2>
+<p>If you bought at several different prices, calculate your weighted average cost first using our <a href="/en/dca">DCA Calculator</a>, or check instant cross-currency values on the <a href="/en/converter">Crypto Converter</a>.</p>
+""",
+        'faq': [
+            ("What is the difference between realized and unrealized PnL?", "Unrealized PnL is the paper gain or loss on coins you still hold. Realized PnL is locked in once you sell or swap the asset."),
+            ("Should trading fees be included in crypto ROI?", "Yes. Adding buy/sell fees to your cost basis gives a more accurate net return, especially for frequent trades."),
+        ],
+    },
+    {
+        'slug': 'bitcoin-dominance-and-fear-greed-index',
+        'title': 'Bitcoin Dominance & Fear and Greed Index Explained: Reading Market Sentiment',
+        'description': 'Learn what Bitcoin Dominance (BTC.D) measures, how the 0–100 Crypto Fear & Greed Index is constructed, and how traders interpret market cycles.',
+        'published': '2026-12-24',
+        'updated': '2026-12-24',
+        'related': ['what-is-bitcoin', 'how-to-calculate-crypto-profit-and-loss'],
+        'tool': {
+            'text': 'Track the live Fear & Greed gauge and BTC/ETH dominance breakdown on the main dashboard.',
+            'label': 'Open Live Dashboard',
+            'url': '/en/',
+        },
+        'body': """
+<p class="lead">Understanding broad market regimes is easier when you combine <strong>Bitcoin Dominance (BTC.D)</strong> with the <strong>Crypto Fear &amp; Greed Index</strong> instead of looking at a single token chart in isolation.</p>
+
+<h2 id="btc-dominance">What is Bitcoin Dominance (BTC.D)?</h2>
+<div class="formula">BTC Dominance (%) = (Bitcoin Market Cap ÷ Total Crypto Market Cap) × 100</div>
+<p>Rising dominance often signals capital rotating out of smaller altcoins into <a href="/en/coin/bitcoin">Bitcoin</a> for relative safety. Falling dominance during rising total volume frequently coincides with capital flowing into <a href="/en/coin/ethereum">Ethereum</a> and major altcoins.</p>
+
+<h2 id="fear-greed-bands">Reading the Fear &amp; Greed Index (0–100)</h2>
+<ul>
+<li><strong>0 – 24 (Extreme Fear):</strong> Heavy pessimism and capitulation pressure.</li>
+<li><strong>25 – 49 (Fear):</strong> Cautious positioning across spot markets.</li>
+<li><strong>50 – 74 (Greed):</strong> Rising risk appetite and bullish momentum.</li>
+<li><strong>75 – 100 (Extreme Greed):</strong> Overheated sentiment where sharp pullbacks become more likely.</li>
+</ul>
+""",
+        'faq': [
+            ("Can Bitcoin dominance predict altcoin season?", "It provides context on capital rotation, but it should always be read alongside total market cap and 24-hour trading volume rather than as a standalone signal."),
+            ("Where does KryptoPanel get its Fear & Greed score?", "KryptoPanel displays the daily composite index sourced from Alternative.me alongside live CoinMarketCap dominance metrics."),
         ],
     },
 ]

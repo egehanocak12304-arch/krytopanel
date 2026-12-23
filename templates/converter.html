@@ -243,7 +243,8 @@
 </div>
 
 <!-- SEO Explanatory & FAQ Block (Eliminates Thin Content) -->
-<section class="card" style="margin-top: 28px;">
+<div style="margin-top: 28px;">{% with slot_name='leaderboard' %}{% include '_ad_slot.html' %}{% endwith %}</div>
+<section class="card" style="margin-top: 12px;">
     {% if lang == 'tr' %}
     <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 10px;">Kripto Para Dönüştürücü Nasıl Çalışır?</h2>
     <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 14px;">

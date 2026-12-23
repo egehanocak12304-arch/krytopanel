@@ -1010,6 +1010,8 @@
 {% endblock %}
 
 {% block content %}
+{% with slot_name='leaderboard' %}{% include '_ad_slot.html' %}{% endwith %}
+
 <!-- MARKET INTELLIGENCE GRID (2-COLUMN EDITORIAL) -->
 <section class="intel-grid" id="market-radar">
     <!-- Left: Market Radar Table -->

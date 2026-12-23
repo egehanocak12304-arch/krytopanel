@@ -739,10 +739,15 @@ def inject_price_status():
     ts = price_cache.get('ts')
     lang = (request.view_args or {}).get('lang', 'tr')
     ribbon_global = global_cache.get('data')
+    ad_slots = {
+        'leaderboard': os.environ.get('ADSENSE_SLOT_LEADERBOARD', '').strip(),
+        'inarticle': os.environ.get('ADSENSE_SLOT_INARTICLE', '').strip(),
+    }
     if not ts:
         return {
             'price_status': {'known': False, 'stale': True, 'time': '', 'age_minutes': 0},
             'ribbon_global': ribbon_global,
+            'ad_slots': ad_slots,
         }
     age = max(0, time.time() - ts)
     if lang == 'en':
@@ -752,6 +757,7 @@ def inject_price_status():
     return {
         'price_status': {'known': True, 'stale': age > PRICE_STALE_SECONDS, 'time': stamp, 'age_minutes': int(age // 60)},
         'ribbon_global': ribbon_global,
+        'ad_slots': ad_slots,
     }
 
 
