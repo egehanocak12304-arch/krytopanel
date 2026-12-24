@@ -74,7 +74,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
     <!-- Editorial Fintech Design System -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=5">
 
     <!-- Apply saved theme before first paint to prevent flash -->
     <script>
@@ -146,7 +146,7 @@
                 <span class="brand-wordmark">KryptoPanel</span>
             </a>
 
-            <nav aria-label="{{ 'Ana menü' if lang == 'tr' else 'Primary navigation' }}">
+            <nav class="primary-nav" aria-label="{{ 'Ana menü' if lang == 'tr' else 'Primary navigation' }}">
                 <ul class="nav-links">
                     <li><a href="/{{ lang }}/" class="{% if active_page == 'dashboard' %}active{% endif %}">{{ t.menu_dashboard }}</a></li>
                     <li><a href="/{{ lang }}/markets" class="{% if active_page == 'markets' %}active{% endif %}">{{ t.menu_markets }}</a></li>

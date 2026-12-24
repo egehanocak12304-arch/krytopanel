@@ -652,16 +652,23 @@ ins.adsbygoogle {
         padding-bottom: 0;
         gap: 10px;
     }
-    .nav-links {
+    .primary-nav {
         order: 3;
         width: 100%;
-        gap: 18px;
+        min-width: 0;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         border-top: 1px solid var(--obsidian-border);
-        padding-top: 2px;
+        background-color: var(--obsidian-bg);
     }
-    .nav-links::-webkit-scrollbar { display: none; }
+    .primary-nav::-webkit-scrollbar { display: none; }
+    .nav-links {
+        width: max-content;
+        min-width: 100%;
+        gap: 18px;
+        padding: 2px 2px 0;
+    }
     .nav-links a {
         height: 42px;
         font-size: 13px;
