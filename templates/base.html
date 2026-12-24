@@ -10,22 +10,42 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4409199669777905"
          crossorigin="anonymous"></script>
 
-    <!-- Favicon -->
+    <!-- Favicon, Apple Touch Icon & PWA Manifest -->
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+
+    {% if ga_measurement_id %}
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_measurement_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ ga_measurement_id }}');
+    </script>
+    {% endif %}
 
     <title>{% block title %}{{ t.meta_title }}{% endblock %}</title>
     <meta name="description" content="{% block seo_description %}{{ t.meta_description }}{% endblock %}">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="{{ 'noindex, follow' if is_error else 'index, follow' }}">
     <meta name="author" content="KryptoPanel">
 
+    {% if not is_error %}
+    {% set _canonical = request.url_root ~ lang ~ request.path[3:] if request.path.startswith('/' ~ lang) else request.url_root ~ lang ~ '/' %}
     <!-- Canonical -->
-    <link rel="canonical" href="{{ request.url_root }}{{ lang }}{{ request.path[3:] }}">
+    <link rel="canonical" href="{{ _canonical }}">
 
     <!-- Hreflang -->
-    {% if not tr_only %}
+    {% if alt_urls is defined and alt_urls %}
+    <link rel="alternate" hreflang="tr" href="{{ request.url_root.rstrip('/') }}{{ alt_urls.tr }}" />
+    <link rel="alternate" hreflang="en" href="{{ request.url_root.rstrip('/') }}{{ alt_urls.en }}" />
+    <link rel="alternate" hreflang="x-default" href="{{ request.url_root.rstrip('/') }}{{ alt_urls.tr }}" />
+    {% elif not tr_only %}
     <link rel="alternate" hreflang="tr" href="{{ request.url_root }}tr{{ request.path[3:] }}" />
     <link rel="alternate" hreflang="en" href="{{ request.url_root }}en{{ request.path[3:] }}" />
     <link rel="alternate" hreflang="x-default" href="{{ request.url_root }}tr{{ request.path[3:] }}" />
+    {% endif %}
     {% endif %}
 
     <meta property="og:type" content="website">
@@ -225,10 +245,16 @@
             activeNavLink.scrollIntoView({ inline: 'center', block: 'nearest' });
         }
 
+        const ALT_URLS = {{ (alt_urls if alt_urls is defined and alt_urls else None) | tojson }};
+
         function toggleLanguage() {
             const currentPath = window.location.pathname;
             const currentLang = currentPath.startsWith('/en') ? 'en' : 'tr';
             const nextLang = currentLang === 'tr' ? 'en' : 'tr';
+            if (ALT_URLS && ALT_URLS[nextLang]) {
+                window.location.href = ALT_URLS[nextLang];
+                return;
+            }
             if (currentPath.indexOf('/rehber') !== -1) {
                 window.location.href = '/en/guides';
                 return;
@@ -237,7 +263,11 @@
                 window.location.href = '/tr/rehber';
                 return;
             }
-            window.location.href = currentPath.replace('/' + currentLang, '/' + nextLang);
+            if (currentPath.startsWith('/' + currentLang)) {
+                window.location.href = currentPath.replace('/' + currentLang, '/' + nextLang);
+            } else {
+                window.location.href = '/' + nextLang + '/';
+            }
         }
 
         /* COUNTDOWN TIMER ENGINE */

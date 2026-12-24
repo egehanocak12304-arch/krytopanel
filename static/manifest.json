@@ -1,0 +1,20 @@
+{
+  "name": "KryptoPanel — Live Crypto Markets & Calculators",
+  "short_name": "KryptoPanel",
+  "start_url": "/tr/",
+  "display": "standalone",
+  "background_color": "#0D1015",
+  "theme_color": "#0D1015",
+  "icons": [
+    {
+      "src": "/static/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

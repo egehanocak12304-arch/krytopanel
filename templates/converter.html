@@ -189,8 +189,9 @@
             <div class="form-group">
                 <label for="page_calc_type">{{ t.label_direction }}</label>
                 <select id="page_calc_type" class="form-select" onchange="handleConverterTypeChange()">
+                    <option value="try_to_crypto">{{ t.opt_try_to_crypto }}</option>
                     <option value="usd_to_crypto">{{ t.opt_usd_to_crypto }}</option>
-                    <option value="crypto_to_fiat">{{ t.opt_crypto_to_fiat }}</option>
+                    <option value="crypto_to_fiat" selected>{{ t.opt_crypto_to_fiat }}</option>
                     <option value="crypto_to_crypto">{{ t.opt_swap }}</option>
                 </select>
             </div>
@@ -322,11 +323,16 @@
         const rates = cryptoPrices[coin];
         const symbol = coinsInfo[coin].symbol;
 
-        if (calcType === 'usd_to_crypto') {
-            const cryptoValue = amount / rates.usd;
+        if (calcType === 'try_to_crypto') {
+            const cryptoValue = rates.try > 0 ? (amount / rates.try) : 0;
+            sourceEl.innerText = '₺' + formatNumber(amount);
+            targetEl.innerText = formatNumber(cryptoValue, 6) + ' ' + symbol;
+            secondaryEl.innerText = rates.try > 0 ? ('≈ $' + formatNumber(amount * (rates.usd / rates.try))) : '';
+        } else if (calcType === 'usd_to_crypto') {
+            const cryptoValue = rates.usd > 0 ? (amount / rates.usd) : 0;
             sourceEl.innerText = '$' + formatNumber(amount);
             targetEl.innerText = formatNumber(cryptoValue, 6) + ' ' + symbol;
-            secondaryEl.innerText = '≈ ₺' + formatNumber(amount * (rates.try / rates.usd));
+            secondaryEl.innerText = rates.usd > 0 ? ('≈ ₺' + formatNumber(amount * (rates.try / rates.usd))) : '';
         } else if (calcType === 'crypto_to_fiat') {
             sourceEl.innerText = amount + ' ' + symbol;
             targetEl.innerText = '$' + formatNumber(amount * rates.usd);

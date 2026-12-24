@@ -18,9 +18,20 @@
 </style>
 {% endblock %}
 
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <div class="legal-page" style="margin: 0 auto;">
+            <span class="subpage-eyebrow">KRYPTOPANEL</span>
+            <h1>{{ t.footer_about }}</h1>
+            <p>{{ t.about_page_description }}</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
 {% block content %}
 <div class="card legal-page">
-    <h1>{{ t.footer_about }}</h1>
 
     {% if lang == 'en' %}
         <p>KryptoPanel is an independent, personal project built and maintained by a single developer. It is not affiliated with any cryptocurrency exchange, financial institution, or investment firm.</p>

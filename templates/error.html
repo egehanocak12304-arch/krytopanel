@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_code }} — {{ error_title }} | KryptoPanel{% endblock %}
+{% block seo_description %}{{ error_desc }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .error-box {
+        max-width: 640px;
+        margin: 0 auto;
+        text-align: center;
+        padding: 40px 28px;
+    }
+    .error-code {
+        font-family: var(--font-mono);
+        font-size: 56px;
+        font-weight: 700;
+        color: var(--amber);
+        line-height: 1;
+        margin-bottom: 12px;
+    }
+    .error-box h2 {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+    .error-box p {
+        font-size: 14.5px;
+        color: var(--text-muted);
+        margin-bottom: 24px;
+        line-height: 1.6;
+    }
+    .error-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .error-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: var(--radius-sm);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 600;
+        transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+    }
+    .error-btn.primary {
+        background-color: var(--amber);
+        color: var(--on-amber);
+    }
+    .error-btn.primary:hover {
+        background-color: var(--amber-dark);
+        color: #FFFFFF;
+    }
+    .error-btn.secondary {
+        background-color: var(--bg-tint);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+    }
+    .error-btn.secondary:hover {
+        border-color: var(--amber-dark);
+        color: var(--accent-link);
+    }
+</style>
+{% endblock %}
+
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <span class="subpage-eyebrow">HTTP {{ error_code }}</span>
+        <h1>{{ error_title }}</h1>
+        <p>{{ error_desc }}</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="card error-box">
+    <div class="error-code">{{ error_code }}</div>
+    <h2>{{ error_title }}</h2>
+    <p>{{ error_desc }}</p>
+    <div class="error-actions">
+        <a href="/{{ lang }}/" class="error-btn primary">
+            <i class="fa-solid fa-house" aria-hidden="true"></i>
+            <span>{{ 'Ana Sayfaya Dön' if lang == 'tr' else 'Back to Dashboard' }}</span>
+        </a>
+        <a href="/{{ lang }}/markets" class="error-btn secondary">{{ t.menu_markets }}</a>
+        <a href="/{{ lang }}/converter" class="error-btn secondary">{{ t.menu_converter }}</a>
+        <a href="/{{ lang }}/dca" class="error-btn secondary">{{ t.menu_dca }}</a>
+    </div>
+</div>
+{% endblock %}

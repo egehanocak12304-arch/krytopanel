@@ -19,10 +19,20 @@
 </style>
 {% endblock %}
 
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <div class="legal-page" style="margin: 0 auto;">
+            <span class="subpage-eyebrow">{{ 'YASAL' if lang == 'tr' else 'LEGAL' }}</span>
+            <h1>{{ t.footer_privacy }}</h1>
+            <p>{{ 'Son güncelleme: 24 Aralık 2026' if lang == 'tr' else 'Last updated: December 24, 2026' }}</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
 {% block content %}
 <div class="card legal-page">
-    <h1>{{ t.footer_privacy }}</h1>
-    <span class="updated-date">{{ 'Son güncelleme: 24 Aralık 2026' if lang == 'tr' else 'Last updated: December 24, 2026' }}</span>
 
     {% if lang == 'en' %}
         <p>This Privacy Policy explains what information KryptoPanel ("we", "the site") collects when you visit, and how it is used. KryptoPanel is a free, ad-supported calculation and information tool.</p>

@@ -27,9 +27,20 @@
 </style>
 {% endblock %}
 
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <div class="legal-page" style="margin: 0 auto;">
+            <span class="subpage-eyebrow">{{ 'İLETİŞİM' if lang == 'tr' else 'CONTACT' }}</span>
+            <h1>{{ t.footer_contact }}</h1>
+            <p>{{ t.contact_page_description }}</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
 {% block content %}
 <div class="card legal-page">
-    <h1>{{ t.footer_contact }}</h1>
 
     {% if lang == 'en' %}
         <p>Have a question, found an error on the site, or want to share feedback about KryptoPanel? I'd be glad to hear from you.</p>

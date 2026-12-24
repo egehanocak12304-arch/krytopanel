@@ -168,6 +168,7 @@ TRANSLATIONS = {
         'title_conversion_summary': 'Canlı Dönüşüm Özeti',
         'lbl_you_pay': 'Harcanan Miktar',
         'lbl_you_get': 'Tahmini Alınacak Miktar',
+        'opt_try_to_crypto': 'TRY -> Kripto',
         'opt_usd_to_crypto': 'USD -> Kripto',
         'opt_crypto_to_fiat': 'Kripto -> USD / TRY',
         'placeholder_amount': 'Örn. 1 veya 100',
@@ -289,6 +290,7 @@ TRANSLATIONS = {
         'title_conversion_summary': 'Live Conversion Summary',
         'lbl_you_pay': 'You Send',
         'lbl_you_get': 'You Receive (Est.)',
+        'opt_try_to_crypto': 'TRY -> Crypto',
         'opt_usd_to_crypto': 'USD -> Crypto',
         'opt_crypto_to_fiat': 'Crypto -> USD / TRY',
         'placeholder_amount': 'e.g. 1 or 100',
@@ -624,7 +626,7 @@ def _fetch_fear_greed(lang='tr'):
                 value, classification = 50, 'Neutral'
 
     label = FEAR_GREED_LABELS.get(classification, {}).get(lang, classification)
-    return {'value': value, 'label': f"{value} ({label})"}
+    return {'value': value, 'label': label, 'full_label': f"{value} ({label})"}
 
 
 def get_volume_status(total_volume, total_market_cap, lang='tr'):
@@ -743,11 +745,13 @@ def inject_price_status():
         'leaderboard': os.environ.get('ADSENSE_SLOT_LEADERBOARD', '').strip(),
         'inarticle': os.environ.get('ADSENSE_SLOT_INARTICLE', '').strip(),
     }
+    ga_measurement_id = os.environ.get('GA_MEASUREMENT_ID', '').strip()
     if not ts:
         return {
             'price_status': {'known': False, 'stale': True, 'time': '', 'age_minutes': 0},
             'ribbon_global': ribbon_global,
             'ad_slots': ad_slots,
+            'ga_measurement_id': ga_measurement_id,
         }
     age = max(0, time.time() - ts)
     if lang == 'en':
@@ -758,6 +762,7 @@ def inject_price_status():
         'price_status': {'known': True, 'stale': age > PRICE_STALE_SECONDS, 'time': stamp, 'age_minutes': int(age // 60)},
         'ribbon_global': ribbon_global,
         'ad_slots': ad_slots,
+        'ga_measurement_id': ga_measurement_id,
     }
 
 
@@ -980,6 +985,14 @@ def news_removed(lang):
 # ---------------------------------------------------------------------------
 GUIDES_BY_SLUG = {g['slug']: g for g in GUIDES}
 GUIDES_EN_BY_SLUG = {g['slug']: g for g in GUIDES_EN}
+TR_TO_EN_GUIDE = {
+    'dca-nedir': 'what-is-dca',
+    'kripto-para-nedir': 'what-is-cryptocurrency',
+    'bitcoin-nedir': 'what-is-bitcoin',
+    'kripto-kar-zarar-hesaplama': 'how-to-calculate-crypto-profit-and-loss',
+    'bitcoin-dominansi-ve-korku-endeksi': 'bitcoin-dominance-and-fear-greed-index',
+}
+EN_TO_TR_GUIDE = {v: k for k, v in TR_TO_EN_GUIDE.items()}
 TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -1021,7 +1034,10 @@ def _guide_jsonld(guide, url, lang='tr'):
 @app.route('/tr/rehber')
 def guides_index():
     guides = [dict(g, minutes=_guide_minutes(g)) for g in GUIDES]
-    return render_template('guides_index.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'], tr_only=True, guides=guides)
+    return render_template(
+        'guides_index.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'],
+        alt_urls={'tr': '/tr/rehber', 'en': '/en/guides'}, guides=guides
+    )
 
 
 @app.route('/tr/rehber/<slug>')
@@ -1033,8 +1049,11 @@ def guide_page(slug):
     if guide.get('faq'):
         toc.append(('sss', 'Sık sorulan sorular'))
     url = request.url_root.rstrip('/') + request.path
+    en_slug = TR_TO_EN_GUIDE.get(slug)
+    alt_urls = {'tr': f'/tr/rehber/{slug}', 'en': f'/en/guides/{en_slug}'} if en_slug else None
     return render_template(
-        'guide.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'], tr_only=True, guide=guide, toc=toc,
+        'guide.html', active_page='guide', lang='tr', t=TRANSLATIONS['tr'],
+        tr_only=(alt_urls is None), alt_urls=alt_urls, guide=guide, toc=toc,
         minutes=_guide_minutes(guide), updated_human=_tr_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url, 'tr'),
         related=[GUIDES_BY_SLUG[s] for s in guide.get('related', []) if s in GUIDES_BY_SLUG],
     )
@@ -1043,7 +1062,10 @@ def guide_page(slug):
 @app.route('/en/guides')
 def guides_en_index():
     guides = [dict(g, minutes=_guide_minutes(g)) for g in GUIDES_EN]
-    return render_template('guides_index.html', active_page='guide', lang='en', t=TRANSLATIONS['en'], tr_only=True, guides=guides)
+    return render_template(
+        'guides_index.html', active_page='guide', lang='en', t=TRANSLATIONS['en'],
+        alt_urls={'tr': '/tr/rehber', 'en': '/en/guides'}, guides=guides
+    )
 
 
 @app.route('/en/guides/<slug>')
@@ -1055,8 +1077,11 @@ def guide_en_page(slug):
     if guide.get('faq'):
         toc.append(('sss', 'Frequently Asked Questions'))
     url = request.url_root.rstrip('/') + request.path
+    tr_slug = EN_TO_TR_GUIDE.get(slug)
+    alt_urls = {'tr': f'/tr/rehber/{tr_slug}', 'en': f'/en/guides/{slug}'} if tr_slug else None
     return render_template(
-        'guide.html', active_page='guide', lang='en', t=TRANSLATIONS['en'], tr_only=True, guide=guide, toc=toc,
+        'guide.html', active_page='guide', lang='en', t=TRANSLATIONS['en'],
+        tr_only=(alt_urls is None), alt_urls=alt_urls, guide=guide, toc=toc,
         minutes=_guide_minutes(guide), updated_human=_en_date(guide['updated']), ld_blocks=_guide_jsonld(guide, url, 'en'),
         related=[GUIDES_EN_BY_SLUG[s] for s in guide.get('related', []) if s in GUIDES_EN_BY_SLUG],
     )
@@ -1248,19 +1273,67 @@ def sitemap():
             xml += f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/coin/{coin_id}"/>\n'
             xml += '  </url>\n'
 
-    # Türkçe ve İngilizce rehber sayfaları
-    xml += f'  <url>\n    <loc>{request.url_root}tr/rehber</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n'
+    # Türkçe ve İngilizce rehber sayfaları (karşılıklı hreflang ile)
+    xml += (f'  <url>\n    <loc>{request.url_root}tr/rehber</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n'
+            f'    <xhtml:link rel="alternate" hreflang="tr" href="{request.url_root}tr/rehber"/>\n'
+            f'    <xhtml:link rel="alternate" hreflang="en" href="{request.url_root}en/guides"/>\n'
+            f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/rehber"/>\n  </url>\n')
     for g in GUIDES:
+        en_slug = TR_TO_EN_GUIDE.get(g['slug'])
+        alt = ''
+        if en_slug:
+            alt = (f'    <xhtml:link rel="alternate" hreflang="tr" href="{request.url_root}tr/rehber/{g["slug"]}"/>\n'
+                   f'    <xhtml:link rel="alternate" hreflang="en" href="{request.url_root}en/guides/{en_slug}"/>\n'
+                   f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/rehber/{g["slug"]}"/>\n')
         xml += (f'  <url>\n    <loc>{request.url_root}tr/rehber/{g["slug"]}</loc>\n    <lastmod>{g["updated"]}</lastmod>\n'
-                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n')
+                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n{alt}  </url>\n')
 
-    xml += f'  <url>\n    <loc>{request.url_root}en/guides</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n'
+    xml += (f'  <url>\n    <loc>{request.url_root}en/guides</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n'
+            f'    <xhtml:link rel="alternate" hreflang="tr" href="{request.url_root}tr/rehber"/>\n'
+            f'    <xhtml:link rel="alternate" hreflang="en" href="{request.url_root}en/guides"/>\n'
+            f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/rehber"/>\n  </url>\n')
     for g in GUIDES_EN:
+        tr_slug = EN_TO_TR_GUIDE.get(g['slug'])
+        alt = ''
+        if tr_slug:
+            alt = (f'    <xhtml:link rel="alternate" hreflang="tr" href="{request.url_root}tr/rehber/{tr_slug}"/>\n'
+                   f'    <xhtml:link rel="alternate" hreflang="en" href="{request.url_root}en/guides/{g["slug"]}"/>\n'
+                   f'    <xhtml:link rel="alternate" hreflang="x-default" href="{request.url_root}tr/rehber/{tr_slug}"/>\n')
         xml += (f'  <url>\n    <loc>{request.url_root}en/guides/{g["slug"]}</loc>\n    <lastmod>{g["updated"]}</lastmod>\n'
-                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n')
+                f'    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n{alt}  </url>\n')
 
     xml += '</urlset>'
     return Response(xml, mimetype='application/xml')
+
+
+@app.errorhandler(404)
+def page_not_found(e):
+    lang = 'en' if request.path.startswith('/en') else 'tr'
+    title = 'Sayfa Bulunamadı' if lang == 'tr' else 'Page Not Found'
+    desc = (
+        'Aradığınız sayfa kaldırılmış, taşınmış veya adresi yanlış yazılmış olabilir.'
+        if lang == 'tr' else
+        'The page you are looking for may have been moved, deleted, or the URL may be incorrect.'
+    )
+    return render_template(
+        'error.html', active_page='', lang=lang, t=TRANSLATIONS[lang],
+        is_error=True, error_code=404, error_title=title, error_desc=desc
+    ), 404
+
+
+@app.errorhandler(500)
+def internal_server_error(e):
+    lang = 'en' if request.path.startswith('/en') else 'tr'
+    title = 'Geçici Sunucu Hatası' if lang == 'tr' else 'Temporary Server Error'
+    desc = (
+        'Beklenmeyen bir sorun oluştu. Lütfen birkaç saniye sonra tekrar deneyin.'
+        if lang == 'tr' else
+        'Something went wrong on our end. Please try again in a few moments.'
+    )
+    return render_template(
+        'error.html', active_page='', lang=lang, t=TRANSLATIONS[lang],
+        is_error=True, error_code=500, error_title=title, error_desc=desc
+    ), 500
 
 
 # Neredeyse hiç değişmeyen yasal sayfalar tarayıcıda 1 saat önbelleğe alınır (fiyat sayfalarına dokunulmaz)
@@ -1268,9 +1341,13 @@ CACHEABLE_ENDPOINTS = {'about', 'privacy', 'risk_disclaimer', 'contact', 'guides
 
 
 @app.after_request
-def add_cache_headers(response):
+def add_response_headers(response):
     if request.endpoint in CACHEABLE_ENDPOINTS and response.status_code == 200:
         response.headers.setdefault('Cache-Control', 'public, max-age=3600')
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
     return response
 
 
