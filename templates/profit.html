@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t.profit_page_title }}{% endblock %}
+{% block seo_description %}{{ t.profit_page_description }}{% endblock %}
+{% block og_title %}{{ t.profit_page_title }}{% endblock %}
+{% block og_description %}{{ t.profit_page_description }}{% endblock %}
+{% block twitter_title %}{{ t.profit_page_title }}{% endblock %}
+{% block twitter_description %}{{ t.profit_page_description }}{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+    .profit-grid {
+        display: grid;
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .preset-chips {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .preset-chip {
+        padding: 6px 0;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-tint);
+        color: var(--text-main);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .preset-chip:hover {
+        border-color: var(--amber-dark);
+        color: var(--accent-link);
+    }
+
+    .kpi-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .kpi-tile {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 18px 20px;
+    }
+
+    .kpi-tile span {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+
+    .kpi-tile strong {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .kpi-sub {
+        display: block;
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    .profit-chart-box {
+        position: relative;
+        height: 260px;
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    @media (max-width: 960px) {
+        .profit-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .kpi-grid-4 { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block hero %}
+<section class="subpage-hero">
+    <div class="shell-inner">
+        <span class="subpage-eyebrow">{{ 'KÂR / ZARAR VE ROI HESAPLAYICI' if lang == 'tr' else 'PROFIT & ROI CALCULATOR' }}</span>
+        <h1>{{ t.profit_heading }}</h1>
+        <p>{{ t.profit_subheading }}</p>
+        {% include '_price_status.html' %}
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="profit-grid">
+    <!-- Left Form -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
+            <span>{{ 'İşlem Parametreleri' if lang == 'tr' else 'Trade Parameters' }}</span>
+        </div>
+
+        <form onsubmit="event.preventDefault();">
+            <div class="form-group">
+                <label for="profit_coin">{{ t.label_select_crypto }}</label>
+                <select id="profit_coin" class="form-select" onchange="syncCoinPrice()">
+                    {% for coin_id, info in coins_info.items() %}
+                    <option value="{{ coin_id }}">{{ info.name }} ({{ info.symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="profit_invest">{{ 'Yatırım Tutarı ($ USD)' if lang == 'tr' else 'Investment Amount ($ USD)' }}</label>
+                <input type="number" id="profit_invest" class="form-control mono" value="1000" min="0" step="any" oninput="calcProfit()">
+            </div>
+
+            <div class="form-group">
+                <label for="profit_buy">{{ 'Alış Fiyatı ($ USD)' if lang == 'tr' else 'Entry Price ($ USD)' }}</label>
+                <input type="number" id="profit_buy" class="form-control mono" min="0" step="any" oninput="calcProfit()">
+            </div>
+
+            <div class="form-group">
+                <label for="profit_sell">{{ 'Hedef Satış Fiyatı ($ USD)' if lang == 'tr' else 'Target Sell Price ($ USD)' }}</label>
+                <input type="number" id="profit_sell" class="form-control mono" min="0" step="any" oninput="calcProfit()">
+                <div class="preset-chips">
+                    <button type="button" class="preset-chip" onclick="applyMultiplier(1.25)">+25%</button>
+                    <button type="button" class="preset-chip" onclick="applyMultiplier(1.5)">+50%</button>
+                    <button type="button" class="preset-chip" onclick="applyMultiplier(2)">2x</button>
+                    <button type="button" class="preset-chip" onclick="applyMultiplier(5)">5x</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="profit_fee">{{ 'Borsa Komisyonu (%, Alış + Satış)' if lang == 'tr' else 'Exchange Fee (%, Buy + Sell)' }}</label>
+                <input type="number" id="profit_fee" class="form-control mono" value="0.1" min="0" max="20" step="0.05" oninput="calcProfit()">
+            </div>
+        </form>
+    </div>
+
+    <!-- Right Results -->
+    <div>
+        <div class="kpi-grid-4">
+            <div class="kpi-tile">
+                <span>{{ 'Net Kâr / Zarar' if lang == 'tr' else 'Net Profit / Loss' }}</span>
+                <strong id="kpi-net-pnl">$0.00</strong>
+                <small id="kpi-net-try" class="kpi-sub">₺0.00</small>
+            </div>
+            <div class="kpi-tile">
+                <span>{{ 'Yüzde Getiri (ROI)' if lang == 'tr' else 'Return on Investment (ROI)' }}</span>
+                <strong id="kpi-roi">0.00%</strong>
+                <small id="kpi-coins" class="kpi-sub">0.0000 BTC</small>
+            </div>
+            <div class="kpi-tile">
+                <span>{{ 'Toplam Çıkış Tutarı' if lang == 'tr' else 'Final Portfolio Value' }}</span>
+                <strong id="kpi-final">$0.00</strong>
+                <small id="kpi-fees" class="kpi-sub">{{ 'Komisyon' if lang == 'tr' else 'Fees' }}: $0.00</small>
+            </div>
+            <div class="kpi-tile">
+                <span>{{ 'Başabaş (Break-Even) Fiyatı' if lang == 'tr' else 'Break-Even Price' }}</span>
+                <strong id="kpi-breakeven" style="color: var(--accent-link);">$0.00</strong>
+                <small class="kpi-sub">{{ 'Komisyonlar dahil' if lang == 'tr' else 'Including fees' }}</small>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                <span>{{ 'Yatırım vs Hedef Değer' if lang == 'tr' else 'Initial Investment vs Target Value' }}</span>
+            </div>
+            <div class="profit-chart-box">
+                <canvas id="profitChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="margin-top: 28px;">{% with slot_name='leaderboard' %}{% include '_ad_slot.html' %}{% endwith %}</div>
+
+<!-- Editorial SEO & FAQ Block -->
+<section class="card" style="margin-top: 12px;">
+    {% if lang == 'tr' %}
+    <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 10px;">Kripto Kâr Zarar ve Başabaş Fiyatı Nasıl Hesaplanır?</h2>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 12px;">
+        Kâr/zarar hesabında yatırım tutarınız alış fiyatına bölünerek elde edilen coin miktarı bulunur; ardından hedef satış fiyatı ile çarpılıp alış ve satış komisyonları düşülür. Ayrıntılı formüller ve örnekler için <a href="/tr/rehber/kripto-kar-zarar-hesaplama" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Kripto Kâr Zarar Hesaplama Rehberimizi</a> okuyabilirsiniz.
+    </p>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+        Farklı tarihlerde birden fazla alım yaptıysanız <a href="/tr/dca" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">DCA Hesaplayıcı</a> ile ağırlıklı ortalama maliyetinizi hesaplayabilirsiniz.
+    </p>
+    {% else %}
+    <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 10px;">How Crypto Profit, ROI &amp; Break-Even Price Work</h2>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 12px;">
+        This calculator divides your investment by the entry price to determine coin quantity, multiplies by your target sell price, and deducts both buy and sell exchange fees. Read our <a href="/en/guides/how-to-calculate-crypto-profit-and-loss" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">Crypto PnL &amp; ROI Guide</a> for worked examples.
+    </p>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+        For multiple buy entries at different prices, use the <a href="/en/dca" style="color: var(--accent-link); font-weight: 600; text-decoration: none;">DCA Calculator</a> to find your weighted average cost basis.
+    </p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_jsonld %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "{{ t.profit_heading }}",
+  "url": "{{ request.url_root }}{{ lang }}/profit",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+    const jsonPricesRaw = document.createElement('div');
+    jsonPricesRaw.innerHTML = '{{ crypto_data | tojson | safe }}';
+    const cryptoPrices = JSON.parse(jsonPricesRaw.innerText);
+
+    const jsonInfoRaw = document.createElement('div');
+    jsonInfoRaw.innerHTML = '{{ coins_info | tojson | safe }}';
+    const coinsInfo = JSON.parse(jsonInfoRaw.innerText);
+
+    const lblInitial = {{ ('Başlangıç Yatırımı' if lang == 'tr' else 'Initial Investment') | tojson }};
+    const lblFinal = {{ ('Hedef Çıkış Değeri' if lang == 'tr' else 'Target Exit Value') | tojson }};
+    const lblFee = {{ ('Komisyon' if lang == 'tr' else 'Fees') | tojson }};
+
+    function fmt(n, d = 2) {
+        if (isNaN(n)) return '0.00';
+        return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtSmart(n) {
+        const a = Math.abs(n);
+        if (a > 0 && a < 0.0001) return fmt(n, 8);
+        if (a > 0 && a < 0.01) return fmt(n, 6);
+        return fmt(n, 2);
+    }
+
+    function syncCoinPrice() {
+        const cid = document.getElementById('profit_coin').value;
+        const p = (cryptoPrices[cid] && cryptoPrices[cid].usd > 0) ? cryptoPrices[cid].usd : 100;
+        const dec = p < 0.01 ? 6 : 2;
+        document.getElementById('profit_buy').value = p.toFixed(dec);
+        document.getElementById('profit_sell').value = (p * 1.5).toFixed(dec);
+        calcProfit();
+    }
+
+    function applyMultiplier(mult) {
+        const buy = parseFloat(document.getElementById('profit_buy').value);
+        if (!isNaN(buy) && buy > 0) {
+            const dec = buy < 0.01 ? 6 : 2;
+            document.getElementById('profit_sell').value = (buy * mult).toFixed(dec);
+            calcProfit();
+        }
+    }
+
+    let profitChart;
+    const ctxP = document.getElementById('profitChart').getContext('2d');
+
+    function calcProfit() {
+        const cid = document.getElementById('profit_coin').value;
+        const invest = parseFloat(document.getElementById('profit_invest').value) || 0;
+        const buy = parseFloat(document.getElementById('profit_buy').value) || 0;
+        const sell = parseFloat(document.getElementById('profit_sell').value) || 0;
+        const feePct = (parseFloat(document.getElementById('profit_fee').value) || 0) / 100;
+
+        const info = coinsInfo[cid];
+        const rates = cryptoPrices[cid] || { usd: 1, try: 35 };
+        const usdTry = rates.usd > 0 ? (rates.try / rates.usd) : 35;
+
+        const buyFee = invest * feePct;
+        const netInvestedForCoins = Math.max(0, invest - buyFee);
+        const coins = buy > 0 ? (netInvestedForCoins / buy) : 0;
+        const grossExit = coins * sell;
+        const sellFee = grossExit * feePct;
+        const finalVal = Math.max(0, grossExit - sellFee);
+        const totalFees = buyFee + sellFee;
+        const netPnl = finalVal - invest;
+        const roi = invest > 0 ? ((netPnl / invest) * 100) : 0;
+        const breakeven = (buy > 0 && feePct < 0.5) ? (buy / ((1 - feePct) * (1 - feePct))) : buy;
+
+        const pnlEl = document.getElementById('kpi-net-pnl');
+        pnlEl.innerText = (netPnl >= 0 ? '+$' : '-$') + fmt(Math.abs(netPnl));
+        pnlEl.style.color = netPnl >= 0 ? 'var(--green-up)' : 'var(--red-down)';
+
+        document.getElementById('kpi-net-try').innerText = (netPnl >= 0 ? '+₺' : '-₺') + fmt(Math.abs(netPnl * usdTry));
+
+        const roiEl = document.getElementById('kpi-roi');
+        roiEl.innerText = (roi >= 0 ? '+' : '') + fmt(roi) + '%';
+        roiEl.style.color = roi >= 0 ? 'var(--green-up)' : 'var(--red-down)';
+
+        document.getElementById('kpi-coins').innerText = fmt(coins, coins < 1 ? 6 : 4) + ' ' + info.symbol;
+        document.getElementById('kpi-final').innerText = '$' + fmt(finalVal);
+        document.getElementById('kpi-fees').innerText = lblFee + ': $' + fmt(totalFees);
+        document.getElementById('kpi-breakeven').innerText = '$' + fmtSmart(breakeven);
+
+        if (profitChart) profitChart.destroy();
+        const isDark = currentTheme === 'dark';
+        profitChart = new Chart(ctxP, {
+            type: 'bar',
+            data: {
+                labels: [lblInitial, lblFinal],
+                datasets: [{
+                    data: [invest, finalVal],
+                    backgroundColor: ['#F59E0B', netPnl >= 0 ? '#059669' : '#DC2626'],
+                    borderRadius: 4,
+                    maxBarThickness: 72
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: isDark ? '#8B95A5' : '#5C6370', font: { family: 'Plus Jakarta Sans', weight: '600' } } },
+                    y: { grid: { color: isDark ? '#232936' : '#E4E2DC' }, ticks: { color: isDark ? '#8B95A5' : '#5C6370', font: { family: 'JetBrains Mono', size: 11 } } }
+                }
+            }
+        });
+    }
+
+    const pParams = new URLSearchParams(window.location.search);
+    const initCoin = pParams.get('coin');
+    if (initCoin && coinsInfo[initCoin]) {
+        document.getElementById('profit_coin').value = initCoin;
+    }
+    syncCoinPrice();
+</script>
+{% endblock %}

@@ -139,6 +139,9 @@
             </div>
 
             <button type="button" class="btn-primary" onclick="addPageDcaRow()" style="margin-top: 10px;">{{ t.btn_add_trade }}</button>
+            <button type="button" onclick="loadSampleDca()" style="width: 100%; margin-top: 8px; padding: 9px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-tint); color: var(--text-main); font-size: 13px; font-weight: 600; cursor: pointer;">
+                {{ 'Örnek Senaryo Doldur' if lang == 'tr' else 'Load Sample Scenario' }}
+            </button>
         </form>
     </div>
 
@@ -312,6 +315,33 @@
                 }
             }
         });
+    }
+
+    function loadSampleDca() {
+        const coinId = document.getElementById('dca_page_coin').value;
+        const live = (cryptoPrices[coinId] && cryptoPrices[coinId].usd > 0) ? cryptoPrices[coinId].usd : 100;
+        const container = document.getElementById('page-dca-rows');
+        container.innerHTML = '';
+        const samples = [
+            { amt: 250, prc: +(live * 0.85).toFixed(live < 1 ? 6 : 2) },
+            { amt: 250, prc: +(live * 0.95).toFixed(live < 1 ? 6 : 2) },
+            { amt: 250, prc: +(live * 1.05).toFixed(live < 1 ? 6 : 2) }
+        ];
+        samples.forEach(function(s) {
+            const row = document.createElement('div');
+            row.className = 'dca-row-item';
+            row.innerHTML = '<input type="number" step="any" class="form-control page-dca-amount" value="' + s.amt + '" placeholder="' + placeholderAmountInvested + '" required oninput="runPageDcaCalculator()">' +
+                            '<input type="number" step="any" class="form-control page-dca-price" value="' + s.prc + '" placeholder="' + placeholderPurchasePrice + '" required oninput="runPageDcaCalculator()">' +
+                            '<button type="button" class="btn-del-row" onclick="removePageDcaRow(this)" aria-label="Remove">×</button>';
+            container.appendChild(row);
+        });
+        runPageDcaCalculator();
+    }
+
+    const dcaUrlParams = new URLSearchParams(window.location.search);
+    const dcaInitCoin = dcaUrlParams.get('coin');
+    if (dcaInitCoin && coinsInfo[dcaInitCoin]) {
+        document.getElementById('dca_page_coin').value = dcaInitCoin;
     }
 
     runPageDcaCalculator();

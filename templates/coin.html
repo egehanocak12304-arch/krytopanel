@@ -454,11 +454,11 @@
                 </div>
 
                 <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--obsidian-border);">
-                    <a href="/{{ lang }}/dca" style="color: var(--amber); font-size: 13px; font-weight: 600; text-decoration: none;">
+                    <a href="/{{ lang }}/dca?coin={{ coin_id }}" style="color: var(--amber); font-size: 13px; font-weight: 600; text-decoration: none;">
                         {{ 'DCA Simülatörü →' if lang == 'tr' else 'DCA Calculator →' }}
                     </a>
-                    <a href="/{{ lang }}/converter" style="color: var(--obsidian-muted); font-size: 13px; font-weight: 600; text-decoration: none;">
-                        {{ 'Tüm Dönüştürücüler →' if lang == 'tr' else 'Full Converter →' }}
+                    <a href="/{{ lang }}/profit?coin={{ coin_id }}" style="color: var(--obsidian-muted); font-size: 13px; font-weight: 600; text-decoration: none;">
+                        {{ 'Kâr/Zarar Hesapla →' if lang == 'tr' else 'Profit Calculator →' }}
                     </a>
                 </div>
             </article>

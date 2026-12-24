@@ -110,6 +110,21 @@ SUPPORTED_COINS = {
     'uniswap': {'name': 'Uniswap', 'symbol': 'UNI', 'cmc_id': 7083},
     'litecoin': {'name': 'Litecoin', 'symbol': 'LTC', 'cmc_id': 2},
     'near': {'name': 'NEAR Protocol', 'symbol': 'NEAR', 'cmc_id': 6535},
+    'tether': {'name': 'Tether', 'symbol': 'USDT', 'cmc_id': 825},
+    'tron': {'name': 'TRON', 'symbol': 'TRX', 'cmc_id': 1958},
+    'toncoin': {'name': 'Toncoin', 'symbol': 'TON', 'cmc_id': 11419},
+    'sui': {'name': 'Sui', 'symbol': 'SUI', 'cmc_id': 20947},
+    'pepe': {'name': 'Pepe', 'symbol': 'PEPE', 'cmc_id': 24478},
+    'bitcoin-cash': {'name': 'Bitcoin Cash', 'symbol': 'BCH', 'cmc_id': 1831},
+    'stellar': {'name': 'Stellar', 'symbol': 'XLM', 'cmc_id': 512},
+    'hedera': {'name': 'Hedera', 'symbol': 'HBAR', 'cmc_id': 4642},
+    'arbitrum': {'name': 'Arbitrum', 'symbol': 'ARB', 'cmc_id': 11841},
+    'aptos': {'name': 'Aptos', 'symbol': 'APT', 'cmc_id': 21794},
+    'cosmos': {'name': 'Cosmos', 'symbol': 'ATOM', 'cmc_id': 3794},
+    'filecoin': {'name': 'Filecoin', 'symbol': 'FIL', 'cmc_id': 2280},
+    'vechain': {'name': 'VeChain', 'symbol': 'VET', 'cmc_id': 3077},
+    'algorand': {'name': 'Algorand', 'symbol': 'ALGO', 'cmc_id': 4030},
+    'render': {'name': 'Render', 'symbol': 'RENDER', 'cmc_id': 5690, 'aliases': ('RNDR',)},
 }
 # İkonlar kendi sunucumuzdan sunulur (/icons/btc.svg): üçüncü taraf ikon sunucusuna bağımlılık yok, daha hızlı.
 for _coin in SUPPORTED_COINS.values():
@@ -123,6 +138,7 @@ TRANSLATIONS = {
         'menu_dashboard': 'Dashboard',
         'menu_markets': 'Piyasalar',
         'menu_dca': 'DCA Hesaplayıcı',
+        'menu_profit': 'Kâr Hesapla',
         'menu_converter': 'Dönüştürücü',
         'timer_prices': 'Fiyat:',
         'timer_chart': 'Grafik:',
@@ -187,9 +203,13 @@ TRANSLATIONS = {
         'chart_label_invested': 'Toplam Yatırılan',
         'chart_label_current': 'Güncel Değer',
         'markets_page_title': 'Kripto Piyasaları - Canlı Bitcoin, Ethereum ve Altcoin Fiyatları | KryptoPanel',
-        'markets_page_description': 'En popüler 15 kripto paranın canlı USD/TRY fiyatlarını, 24 saatlik değişim oranlarını ve hacimlerini anlık olarak takip edin.',
+        'markets_page_description': 'En popüler 30 kripto paranın canlı USD/TRY fiyatlarını, 24 saatlik değişim oranlarını ve grafiklerini anlık olarak takip edin.',
         'markets_heading': 'Tüm Kripto Piyasaları',
-        'markets_subheading': 'En popüler 15 varlığın canlı fiyatlarını, hacimlerini ve 24s değişimlerini takip edin.',
+        'markets_subheading': 'En popüler 30 varlığın canlı USD/TRY fiyatlarını ve 24s değişimlerini takip edin.',
+        'profit_page_title': 'Kripto Kâr Zarar Hesaplama (ROI) ve Hedef Fiyat Hesaplayıcı | KryptoPanel',
+        'profit_page_description': 'Bitcoin ve altcoin alım-satımında komisyon dahil net kâr/zarar (PnL), yüzde getiri (ROI) ve başabaş (break-even) fiyatını ücretsiz hesaplayın.',
+        'profit_heading': 'Kripto Kâr / Zarar ve Hedef Fiyat Hesaplayıcı',
+        'profit_subheading': 'Alış fiyatı, hedef satış fiyatı ve borsa komisyonuna göre net kârınızı, ROI oranınızı ve başabaş noktanızı hesaplayın.',
         'th_asset': 'Varlık İsmi',
         'th_price_usd': 'Fiyat (USD)',
         'th_price_try': 'Fiyat (TRY)',
@@ -245,6 +265,7 @@ TRANSLATIONS = {
         'menu_dashboard': 'Dashboard',
         'menu_markets': 'Markets',
         'menu_dca': 'DCA Calculator',
+        'menu_profit': 'Profit Calc',
         'menu_converter': 'Converter',
         'timer_prices': 'Prices:',
         'timer_chart': 'Chart:',
@@ -309,9 +330,13 @@ TRANSLATIONS = {
         'chart_label_invested': 'Total Invested',
         'chart_label_current': 'Current Value',
         'markets_page_title': 'Crypto Markets - Live Bitcoin, Ethereum & Altcoin Prices | KryptoPanel',
-        'markets_page_description': 'Track live USD/TRY prices, 24-hour change rates and volumes of the top 15 cryptocurrencies in real time.',
+        'markets_page_description': 'Track live USD/TRY prices, 24-hour change rates, and charts of the top 30 cryptocurrencies in real time.',
         'markets_heading': 'All Crypto Markets',
-        'markets_subheading': 'Track live prices, volumes, and 24h changes of top 15 assets.',
+        'markets_subheading': 'Track live USD/TRY prices and 24h changes of the top 30 crypto assets.',
+        'profit_page_title': 'Crypto Profit Calculator (ROI & Break-Even) | KryptoPanel',
+        'profit_page_description': 'Calculate net crypto profit/loss (PnL), percentage ROI, exchange fees, and break-even price for Bitcoin and 29 major altcoins.',
+        'profit_heading': 'Crypto Profit, ROI & Target Price Calculator',
+        'profit_subheading': 'Estimate net profit/loss, ROI percentage, exchange fees, and break-even price for any target sell level.',
         'th_asset': 'Asset Name',
         'th_price_usd': 'Price (USD)',
         'th_price_try': 'Price (TRY)',
@@ -840,6 +865,16 @@ def dca(lang):
     )
 
 
+@app.route('/<lang>/profit')
+def profit(lang):
+    if lang not in SUPPORTED_LANGS:
+        return redirect(f'/{DEFAULT_LANG}/profit')
+    return render_template(
+        'profit.html', active_page='profit', lang=lang, t=TRANSLATIONS[lang],
+        crypto_data=get_crypto_data(), coins_info=SUPPORTED_COINS
+    )
+
+
 @app.route('/<lang>/converter')
 def converter(lang):
     if lang not in SUPPORTED_LANGS:
@@ -1127,7 +1162,8 @@ def contact(lang):
 # aylık 10.000 kredi dakikalar içinde tükenebiliyordu.
 # Değer = cache süresi (saniye). 7 ve 30 günlük grafik günlük veri noktası
 # kullandığı için dakikalar içinde anlamlı değişmez, uzun cache'lenir.
-CHART_CACHE_SECONDS = {'1': 900, '7': 900, '30': 900}
+# Değer = cache süresi (saniye). 1G: 15 dk, 7G: 2 saat, 30G: 6 saat (30 coin'de API kredisini korur).
+CHART_CACHE_SECONDS = {'1': 900, '7': 7200, '30': 21600}
 
 
 CHART_RANGES = {'1': ('1h', 1), '7': ('6h', 7), '30': ('1d', 30)}   # gün -> (CMC aralığı, kaç günlük)
@@ -1238,6 +1274,7 @@ def sitemap():
         {'path': 'markets', 'changefreq': 'hourly', 'priority': '0.9'},
         {'path': 'converter', 'changefreq': 'daily', 'priority': '0.8'},
         {'path': 'dca', 'changefreq': 'daily', 'priority': '0.8'},
+        {'path': 'profit', 'changefreq': 'daily', 'priority': '0.8'},
         {'path': 'about', 'changefreq': 'monthly', 'priority': '0.4'},
         {'path': 'privacy', 'changefreq': 'yearly', 'priority': '0.2'},
         {'path': 'risk-disclaimer', 'changefreq': 'yearly', 'priority': '0.3'},
